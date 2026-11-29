@@ -447,6 +447,19 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   .mubar .smallbtn{padding:0 8px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .smallbtn .lb{display:none}
   .smallbtn .ls{display:inline}
+
+  /* 文章顶部状态：手机上原本两行（标题+节信息 / 投屏提示+徽标）压成一行，
+     不再换行占掉正文高度。取舍：收起 .artmeta —— 它的「投屏 X–Y 节」与下方
+     「从 / 到」控件完全重复、「第 N 节」又和投屏反馈重复；保留 .remotehint
+     （屏端回报的续显 / 本屏行数，是独有信息）与上屏徽标。PC 端两项都照常显示。 */
+  .arthead{flex-wrap:nowrap;align-items:center;gap:6px;margin-bottom:6px}
+  .arthead b{font-size:14px;white-space:nowrap;flex:0 0 auto}
+  .arthead > span.artmeta{display:none}
+  .arthead .remotehint{font-size:11px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;border-left:0;padding-left:0}
+  .arthead .badge{flex:0 0 auto;white-space:nowrap}
+
+  /* 底部纯说明文字（分页规则的那句）：移动端删除，PC 端保留 —— 少占两行 */
+  .artnote{display:none}
 }
 
 </style>
@@ -1385,7 +1398,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var a=S.article.items[S.article.idx]||{t:'诗篇 23 章',ch:23};
     var R=artRange();
     stageEl().innerHTML='<div class="card">'
-      +'<div class="arthead"><b>'+esc(a.t)+'</b><span>第 '+(S.article.sec+1)+' 节 / 共 '+R.n+' 节 · 投屏 '+R.from+'–'+R.to+' 节</span>'
+      +'<div class="arthead"><b>'+esc(a.t)+'</b><span class="artmeta">第 '+(S.article.sec+1)+' 节 / 共 '+R.n+' 节 · 投屏 '+R.from+'–'+R.to+' 节</span>'
       +'<span class="remotehint" id="remoteHint">'+remoteHintText()+'</span>'
       +'<span class="badge '+(S.article.cast?'on':'')+'" style="margin-left:auto">'+(S.article.cast?'● 已上屏':'○ 预览中 · 未上屏')+'</span></div>'
       +'<div class="readbar artrg">'
@@ -1421,7 +1434,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +'<span class="stepper"><span class="lab">行距</span><button data-st="lh" data-d="-0.2">−</button><span class="val" id="vLh">'+S.article.lh.toFixed(1)+'</span><button data-st="lh" data-d="0.2">＋</button></span>'
         +'<button class="sendb '+(!S.article.cast?'primary':'')+'" data-a="send">'+(S.article.cast?'结束投屏':'发送')+'</button>'
       +'</div>'
-      +'<div style="color:var(--muted);font-size:12px;margin-top:8px">投屏端按<b>自己的容量</b>分页、到第 n 节为止；m 节必须落在第一行；控制端只负责选节。</div>'
+      +'<div class="artnote" style="color:var(--muted);font-size:12px;margin-top:8px">投屏端按<b>自己的容量</b>分页、到第 n 节为止；m 节必须落在第一行；控制端只负责选节。</div>'
       +'</div>';
     setTimeout(function(){ scrollArticle(true); },0);
   }
