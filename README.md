@@ -59,14 +59,14 @@
 │   ├── api.md                                   # HTTP 接口（现行）
 │   ├── mqtt.md                                  # MQTT 协议（现行）
 │   ├── database.md                              # 数据库设计（现行）
-│   └── archive/                                 # 历史文档（只读，不作依据）
-└── prototype/
-    ├── console.html                             # 控制端 V2.2.6（现行）
-    ├── display.html                             # 投屏端 V2.2.6（现行）
-    ├── screen.html                              # 单屏模式 V2.2.6（现行）
-    ├── index.html                               # 入口页
-    ├── v2.1/                                    # V2.1 四件归档（可回退）
-    └── v1/                                      # V1 归档
+│   └── archive/                                 # 历史文档与历史原型（只读，不作依据）
+│       ├── README.md                            # 归档说明
+│       └── prototype/                           # 历史原型 v1 / v2.1
+└── prototype/                                   # 原型 V2.2.6（唯一现行）
+    ├── console.html                             # 控制端
+    ├── display.html                             # 投屏端
+    ├── screen.html                              # 单屏模式
+    └── index.html                               # 入口页
 ```
 
 来源代码（`src/`、`worker/`、`migrations/`）在研发开工后建立，届时补进本节。

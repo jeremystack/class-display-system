@@ -36,6 +36,17 @@
 
 `README-现行件指针.md` —— 2026-11-19 的"现行件指针表"，其中指向的绝对路径（`/home/rakazo/chk260/…`）与 `shared/` 目录结构都是**当时的另一套环境**，在本仓库不成立。已随文档合并一并归档。
 
+## 历史原型（`prototype/` 子目录）
+
+| 目录 | 内容 | 说明 |
+|---|---|---|
+| `prototype/v2.1/` | V2.1 四件（console / display / screen / index） | 2026-11-18 版，可回退。**注意**：这些是自包含 HTML，移动后相对链接仍自洽，直接打开 `v2.1/index.html` 即可 |
+| `prototype/v1/` | V1 单件（`index.html`，86KB） | 更早的首版原型 |
+
+**已删除**：`prototype-v1128/`（三个文件与 `prototype/` 现行件**字节完全相同**，纯重复副本，git 历史保留，用 `git log --all -- prototype-v1128` 可取回）。
+
+> 历史原型不再从线上入口页链接。线上只保留 V2.2.6 一份：https://cds.242500.xyz/prototype/
+
 ---
 
 git 历史完整保留，任何被归档的文件都可以用 `git log --follow` 取出旧版本。
