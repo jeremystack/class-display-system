@@ -170,6 +170,9 @@ ol.items li .mv button{min-height:22px;padding:0 5px;font-size:11px;background:t
 .artbody p .sn{color:var(--muted);font-size:12px;margin-right:8px;font-family:ui-monospace,monospace}
 .artbody p.cur{border-left-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--text);font-weight:600}
 .artbar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 4px;border-top:1px solid var(--border);background:var(--raised)}
+.artbar .sendb{margin-left:auto}
+.castsend{margin-left:auto}
+.smallbtn .ls{display:none}
 .stepper{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:9px;padding:2px 4px;background:var(--raised2)}
 .stepper .lab{font-size:12px;color:var(--muted);padding:0 4px}
 .stepper button{min-height:26px;min-width:26px;padding:0 6px;border-radius:7px;font-size:14px;line-height:1}
@@ -404,6 +407,42 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
 }
 @media (max-width:900px){ .only-mobile{display:inline-flex} }
 @media (min-width:901px){ .only-mobile{display:none} #pickSearchBtn{display:none} }
+
+/* ── ≤560：手机竖屏把三条工具条改成「成组不拆」的栅格 ──
+   原来靠 flex-wrap，结果是"行距"被挤到第二行、"发送"孤零零挂在右侧，
+   一条条读完不知道哪个和哪个是一组。这里改成显式栅格：一组一格。 */
+@media (max-width:560px){
+  /* 文章顶部：从 / 到 ｜ 正文字号 / 字号 —— 2×2 */
+  .artrg{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+  .artrg .stepper{justify-content:space-between;min-width:0}
+  .artrg .stepper .lab{flex:none}
+  .artrg .stepper .val{flex:1;min-width:0}
+
+  /* 文章底部：上一节 / 下一节 / 发送（同排，发送吃掉剩余） ｜ 每行 / 行距 */
+  .artbar{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
+  .artbar [data-a="prev"]{grid-area:1/1}
+  .artbar [data-a="next"]{grid-area:1/2}
+  .artbar .sendb{grid-area:1/3;margin-left:0;padding:0 10px;white-space:nowrap}
+  .artbar .stepper:nth-of-type(1){grid-area:2/1/3/3;justify-content:space-between;min-width:0}
+  .artbar .stepper:nth-of-type(2){grid-area:2/3/3/4;justify-content:space-between;min-width:0}
+  .artbar .stepper .val{flex:1;min-width:0}
+
+  /* 板书：行数 / 字号 ｜ 行距 / 发送 —— 发送不再甩到右边留一大块空 */
+  .castbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+  .castbar .stepper{justify-content:space-between;min-width:0}
+  .castbar .stepper .val{flex:1;min-width:0}
+  .castbar [data-a="castsend"]{grid-column:2;margin-left:0}
+  .castbar [data-a="endcast"]{grid-column:1}
+
+  /* 音乐：字号 ｜ ✎ 打点 ｜ 🗂 曲库 —— 一行三格，按钮文字换短的 */
+  .mubar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+  .mubar .stepper{justify-content:space-between;min-width:0}
+  .mubar .stepper .val{flex:1;min-width:0}
+  .mubar .smallbtn{padding:0 8px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .smallbtn .lb{display:none}
+  .smallbtn .ls{display:inline}
+}
+
 </style>
 </head>
 <body class="night">
@@ -1261,9 +1300,9 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       +'<span class="mtip">点标题投屏出歌名</span>'
       +'<span>预选第 '+(S.music.idx+1)+' / '+S.music.items.length+' 首</span>'
       +'<span class="badge '+(S.music.playing?'on':'')+'" style="margin-left:auto">'+(S.music.playing?'● 正在投屏':'○ 仅本机 · 未上屏')+'</span></div>'
-      +'<div class="readbar">'
+      +'<div class="readbar mubar">'
         +'<span class="stepper"><span class="lab">字号</span><button data-mfs="-2" title="减小歌词字号">A−</button><span class="val" id="vMfs">'+S.music.fs+'px</span><button data-mfs="2" title="增大歌词字号">A＋</button></span>'
-        +'<button class="smallbtn" data-medit="1" title="切换打点/编辑模式">'+(S.music.edit?'✓ 退出打点编辑':'✎ 打点 / 编辑歌词')+'</button>'
+        +'<button class="smallbtn" data-medit="1" title="切换打点/编辑模式">'+(S.music.edit?'<span class="lb">✓ 退出打点编辑</span><span class="ls">✓ 退出</span>':'<span class="lb">✎ 打点 / 编辑歌词</span><span class="ls">✎ 打点</span>')+'</button>'
         +(IS_ADMIN?'<button class="smallbtn" data-libopen="1" title="曲库管理：接口同步 / 新增 / 编辑 / 删除">🗂 曲库</button>':'')
         +'<span class="tips">一个控件同时定两端：控制端 '+S.music.fs+'px，投屏按屏宽 0.92 自适应后再叠本档</span>'
       +'</div>'
@@ -1337,7 +1376,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       +'<div class="arthead"><b>'+esc(a.t)+'</b><span>第 '+(S.article.sec+1)+' 节 / 共 '+R.n+' 节 · 投屏 '+R.from+'–'+R.to+' 节</span>'
       +'<span class="remotehint" id="remoteHint">'+remoteHintText()+'</span>'
       +'<span class="badge '+(S.article.cast?'on':'')+'" style="margin-left:auto">'+(S.article.cast?'● 已上屏':'○ 预览中 · 未上屏')+'</span></div>'
-      +'<div class="readbar">'
+      +'<div class="readbar artrg">'
         +'<span class="stepper" title="m→n：投屏与控制端正文都只显示这一段；m 节仍是投屏第一行"><span class="lab">从</span>'
         +'<button data-rg="from" data-d="-1" title="起始节 −1">−</button>'
         +'<input class="val" id="rgFrom" value="'+R.from+'" inputmode="numeric" aria-label="起始节 m">'
@@ -1368,7 +1407,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +'<button data-a="prev">◀ 上一节</button><button data-a="next">下一节 ▶</button>'
         +'<span class="stepper"><span class="lab">每行</span><button data-st="cpl" data-d="-1">−</button><span class="val" id="vCpl">'+S.article.cpl+' 字</span><button data-st="cpl" data-d="1">＋</button></span>'
         +'<span class="stepper"><span class="lab">行距</span><button data-st="lh" data-d="-0.2">−</button><span class="val" id="vLh">'+S.article.lh.toFixed(1)+'</span><button data-st="lh" data-d="0.2">＋</button></span>'
-        +'<button class="'+(S.article.cast?'':'primary')+'" data-a="send" style="margin-left:auto">'+(S.article.cast?'结束投屏':'发送')+'</button>'
+        +'<button class="sendb '+(!S.article.cast?'primary':'')+'" data-a="send">'+(S.article.cast?'结束投屏':'发送')+'</button>'
       +'</div>'
       +'<div style="color:var(--muted);font-size:12px;margin-top:8px">投屏端按<b>自己的容量</b>分页、到第 n 节为止；m 节必须落在第一行；控制端只负责选节。</div>'
       +'</div>';
@@ -1428,7 +1467,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +'<span class="stepper"><span class="lab">字号</span><button data-cf="-2">−</button><span class="val" id="vCfs">'+S.cast.fs+'px</span><button data-cf="2">＋</button></span>'
         +'<span class="stepper"><span class="lab">行距</span><button data-cl="-0.2">−</button><span class="val" id="vClh">'+S.cast.lh.toFixed(1)+'</span><button data-cl="0.2">＋</button></span>'
         +(S.cast.active?'<button data-a="endcast" class="ghost">结束板书</button>':'')
-        +'<button class="primary" data-a="castsend" style="margin-left:auto">'+(S.cast.active?'重发（原地替换）':'发送')+'</button>'
+        +'<button class="primary castsend" data-a="castsend">'+(S.cast.active?'重发（原地替换）':'发送')+'</button>'
       +'</div>'
       +'<div style="color:var(--muted);font-size:12px;margin-top:8px">刚开始切到板书时，投屏仍是待机选中的内容；点「发送」或双击内容区才上屏。屏端只裁切、不滚动。</div>'
       +'</div>';
