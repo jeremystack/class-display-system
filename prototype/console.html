@@ -277,6 +277,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
 .librow:hover .acts{opacity:1}
 .librow .acts button{min-height:26px;min-width:28px;padding:0 7px;font-size:12px;border-radius:7px}
 .srcbadge{flex:none;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.r2tag{font-size:10px;line-height:1.5;padding:1px 5px;border-radius:999px;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--border))}
+.noaud{font-size:10px;color:var(--muted);opacity:.8}
 .srcbadge.api{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .srcbadge.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
 .srcbadge.lock{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
@@ -606,6 +608,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       <span class="dotsep"></span>
       <span>手动 <span class="k" id="libMineN">0</span> · 接口 <span class="k" id="libOrgN">0</span></span>
       <span class="dotsep"></span>
+      <span>音频就绪 <span class="k" id="libAudioN">0</span></span>
+      <span class="dotsep"></span>
       <span id="libSyncAt">从未同步</span>
       <span class="wide-only" id="libHint" style="margin-left:auto">同步只补空字段 · 本机改过的不覆盖</span>
     </div>
@@ -630,7 +634,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       <div class="f"><label>分类（歌曲本）</label><select id="seBook"></select></div>
       <div class="f"><label>编号</label><input id="seNum" placeholder="001" inputmode="numeric" autocomplete="off"></div>
       <div class="f"><label>时长 mm:ss</label><input id="seDur" placeholder="03:42" autocomplete="off"></div>
-      <div class="f"><label>音频 URL（mp3）</label><input id="seUrl" placeholder="https://…/xxx.mp3" autocomplete="off"></div>
+      <div class="f"><label>音频（R2 键）</label><input id="seUrl" placeholder="新编/001.歌名.mp3" autocomplete="off">
+          <div class="hintx">只填键、不填完整 URL。播放地址 = <code>r2files.242500.xyz/praise/</code> + 键；由同步生成，一般不用手改。</div></div>
       <div class="f wide"><label>LRC 歌词（粘贴后自动解析成「词 + 时间码」）</label>
         <textarea id="seLrc" placeholder="[00:12.30]宇宙广阔无垠&#10;[00:16.80]我心灵得安宁" spellcheck="false"></textarea>
         <div class="hintx">支持标准 LRC（<code>[mm:ss.xx]词</code>）。留空则按总时长等分播种占位歌词，之后可用「打点」重排。</div>
@@ -756,13 +761,14 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     {id:'trad',abbr:'传',name:'传统圣诗'},{id:'child',abbr:'童',name:'儿童诗歌'},{id:'xmas',abbr:'圣',name:'圣诞诗歌'},
     {id:'local',abbr:'手',name:'手动维护'}];
   // 曲库初值＝一次「同步接口」后的结果：id 对应 sgb/{id}，LRC 来自 dmturl.lrc，音频来自 dmturl.adUrl
+  // 音频存 R2（V2.3.9）：键名 {目录}/{NNN}.{歌名}{-合}.mp3；前 6 首演示"已在 R2"，其余演示"待补"
   var SONGS = [
-    {id:'n001',book:'new',num:'001',t:'我爱我的祖国',dur:245000},
-    {id:'n002',book:'new',num:'002',t:'我心灵得安宁',dur:245000},
-    {id:'n003',book:'new',num:'003',t:'奇异恩典',dur:222000},
-    {id:'n004',book:'new',num:'004',t:'靠近主',dur:310000},
-    {id:'n005',book:'new',num:'005',t:'主是我力量',dur:236000},
-    {id:'n006',book:'new',num:'006',t:'一生跟随',dur:258000},
+    {id:'n001',book:'new',num:'001',t:'我爱我的祖国',dur:245000,audio:'新编/001.我爱我的祖国.mp3'},
+    {id:'n002',book:'new',num:'002',t:'我心灵得安宁',dur:245000,audio:'新编/002.我心灵得安宁.mp3',chorus:'新编/002.我心灵得安宁-合.mp3'},
+    {id:'n003',book:'new',num:'003',t:'奇异恩典',dur:222000,audio:'新编/003.奇异恩典.mp3'},
+    {id:'n004',book:'new',num:'004',t:'靠近主',dur:310000,audio:'新编/004.靠近主.mp3'},
+    {id:'n005',book:'new',num:'005',t:'主是我力量',dur:236000,audio:'新编/005.主是我力量.mp3'},
+    {id:'n006',book:'new',num:'006',t:'一生跟随',dur:258000,audio:'新编/006.一生跟随.mp3'},
     {id:'t001',book:'trad',num:'001',t:'万古磐石',dur:247000},
     {id:'t002',book:'trad',num:'002',t:'我灵镇静',dur:268000},
     {id:'t003',book:'trad',num:'003',t:'荣耀归于真神',dur:231000},
@@ -1694,6 +1700,27 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
                 {id:'c004',book:'child',num:'004',t:'这是天父世界',dur:151000},
                 {id:'n001',t:'我爱我的祖国（2026 修订版）',dur:250000,
                  lrc:'[00:06.00]我爱我的祖国\n[00:12.50]无论走到哪里'}];
+  // 音频：R2 键 → 公开 URL（V3.0 §5.2.8）。播放只用这个域，不用第三方 adUrl（红线 13）
+  var R2_AUDIO_BASE='https://r2files.242500.xyz/praise/';
+  function r2AudioUrl(key){
+    if(!key) return '';
+    return R2_AUDIO_BASE + String(key).split('/').map(encodeURIComponent).join('/');
+  }
+  function songAudioUrls(s){
+    var out=[];
+    if(s && s.chorus) out.push(r2AudioUrl(s.chorus));     // -合 排前
+    if(s && s.audio) out.push(r2AudioUrl(s.audio));
+    return out;
+  }
+  function normAudioKey(v){
+    v=String(v||'').trim();
+    if(!v) return '';
+    if(/^https?:\/\//i.test(v)){
+      var m=/\/praise\/(.+)$/i.exec(v);
+      v = m ? decodeURIComponent(m[1]) : v.replace(/^https?:\/\/[^\/]+\//,'');
+    }
+    return v.replace(/^\/+/,'');
+  }
   function libFind(id){ for(var i=0;i<SONGS.length;i++) if(SONGS[i].id===id) return SONGS[i]; return null; }
   // ── 同步合并：接口是「素材源」，本系统是「主」 ──
   // ① 曲库没有的 id → 新增；
@@ -1761,7 +1788,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +(s.edited?'<span class="srcbadge lock" title="本机改过：同步只补空字段，不会覆盖你的修改">已改</span>':'')
         +'<span class="nm">'+(lp.abbr?'<span class="abbr">'+esc(lp.abbr)+'</span>':'')+esc(lp.rest)+'</span>'
         +'<span class="meta">'+esc(bookOf(s.book).name)+' · '+esc(fmt(s.dur||0))+' · '+ly
-          +(s.src==='manual'?' · '+esc(s.owner||ME.name):'')+'</span>'
+          +(s.src==='manual'?' · '+esc(s.owner||ME.name):'')+(s.audio?' · <span class="r2tag">R2</span>':' · <span class="noaud">无音频</span>')+'</span>'
         +'<span class="acts">'
           +'<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
           +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
@@ -1773,6 +1800,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('libLyN').textContent = SONGS.filter(function(s){ return lyStat(s).n>0; }).length+' 首';
     $('libMineN').textContent = SONGS.filter(function(s){ return s.src!=='api'; }).length+' 首';
     $('libOrgN').textContent = SONGS.filter(function(s){ return s.src==='api'; }).length+' 首';
+    $('libAudioN').textContent = SONGS.filter(function(s){ return !!s.audio; }).length+' / '+SONGS.length;
     $('libFoot').textContent = '当前显示 '+list.length+' 首 · 曲库共 '+SONGS.length+' 首'
       +' · 本机改过 '+SONGS.filter(function(s){ return s.edited; }).length+' 首'
       + (IS_ADMIN?'':' · 只读：曲库由管理员维护');
@@ -1826,7 +1854,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('seTitleIn').value = s?s.t:'';
     $('seNum').value = s?(s.num||''):'';
     $('seDur').value = s?fmt(s.dur||0):'';
-    $('seUrl').value = s?(s.musicUrl||''):'';
+    $('seUrl').value = s?(s.audio||''):'';
     $('seBz').value = s?(s.banZouUrl||''):'';
     $('seGepu').value = s?(s.gepuUrl||''):'';
     $('seLrc').value = s?(s.lrc||''):'';
@@ -1849,7 +1877,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     s.lastEditBy=ME.name; s.updatedAt=Date.now();
     s.t=t; s.book=$('seBook').value||'local'; s.num=$('seNum').value.trim();
     s.dur=parseDur($('seDur').value)||240000;
-    s.musicUrl=$('seUrl').value.trim(); s.banZouUrl=$('seBz').value.trim(); s.gepuUrl=$('seGepu').value.trim();
+    s.audio=normAudioKey($('seUrl').value); s.banZouUrl=$('seBz').value.trim(); s.gepuUrl=$('seGepu').value.trim();
     s.lrc=$('seLrc').value.trim();
     // 歌词：有 LRC 就解析成「词 + 时间码」直接可用；清空则回到等分播种
     S.music.lyMap=S.music.lyMap||{};

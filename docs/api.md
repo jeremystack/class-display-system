@@ -2,7 +2,7 @@
 
 ## 📋 文档信息
 
-- **版本**: V2.2.22（V2.2 基线 + V2.2.2 §4.5 响应体 / 兜底路由订正 + V2.2.3 字段语义定稿 + V2.2.4 §4.4 `online` 口径对齐 + V2.2.5 设备与控制码接口按 CO-2026-11-18-05 改判 + **V2.2.6 变更记录勘误（行号／闭合项）** + **V2.2.7 跨文档引用改引节名（行号三次漂移）／`4092` HTTP 400 经产品确认** + **V2.2.8 设备凭据不随绑定撤销（身份≠授权）／`/devices/list` 返回集合定死** + **V2.2.9 三处「产品侧待改」加闭合注（C1 过期文案／`binding.revoked` 交叉引用）** + **V2.2.10 新增设备端自解绑 `POST /devices/me/release`（关掉屏砖化 P1；本版起接口数 +1）** + **V2.2.11 `GET /devices/me` 三态与快照两态的分工写死（判「未绑定」的唯一载体是 REST；`unbound` 不得并入 `reason`）** + **V2.2.12 DDL 指针改为「文件名＋运维台账」（`migrations/0005` 指向废止件、且本仓库无 `migrations/`）** + **V2.2.13 屏端自解绑入口定案（长按右下角 3 秒＋二次确认，`released:false` 不是失败）** + **V2.2.15 撤销 V2.2.14 的未登录控制端（guest），并新增「绑还在、码没了 ⇒ `revoked`/`code_rotated`」** + **V2.2.16 屏端绑定只认服务端返回（同源 `localStorage`／`BroadcastChannel` 不得作为绑定依据）＋ §8 两处 CO-05 前陈述订正** + **V2.2.17 指针与关闸：`docs/changes/…` 一律为仓库外路径（解析点＝运维台账）／KR-0005-01 由 rev2b（4004→4092）关闸** + **V2.2.18 §4.5 权限判据改 `device_bindings.user_id`（`device.user_id` 自 CO-05 起停止写入 ⇒ 原判据让本接口恒 `1003`、整节不可用；与 §4.6 同源）** + **V2.2.19 自检项去掉会腐烂的计数（裸 grep 的命中数随 §10 追加而变，只留「判据行 0 命中」这一条不变式）** + **V2.2.20 `/devices/register` 限流定案（按设备 3 次/分钟＋按 IP 60 次/分钟·突发 20；新增 `4097`；只限新注册，不影响已持凭据的设备）** + **V2.2.21 控制码改回 6 位＋首次接管需控制端确认＋三层枚举防线（新增 §4.2.1）** + **V2.2.22 歌词打点写入（§2.5，新增 `4098`）＋待机背景 R2 直传（§4.8，新增 `2003`）**，见 §10 变更记录）
+- **版本**: V2.2.23（V2.2 基线 + V2.2.2 §4.5 响应体 / 兜底路由订正 + V2.2.3 字段语义定稿 + V2.2.4 §4.4 `online` 口径对齐 + V2.2.5 设备与控制码接口按 CO-2026-11-18-05 改判 + **V2.2.6 变更记录勘误（行号／闭合项）** + **V2.2.7 跨文档引用改引节名（行号三次漂移）／`4092` HTTP 400 经产品确认** + **V2.2.8 设备凭据不随绑定撤销（身份≠授权）／`/devices/list` 返回集合定死** + **V2.2.9 三处「产品侧待改」加闭合注（C1 过期文案／`binding.revoked` 交叉引用）** + **V2.2.10 新增设备端自解绑 `POST /devices/me/release`（关掉屏砖化 P1；本版起接口数 +1）** + **V2.2.11 `GET /devices/me` 三态与快照两态的分工写死（判「未绑定」的唯一载体是 REST；`unbound` 不得并入 `reason`）** + **V2.2.12 DDL 指针改为「文件名＋运维台账」（`migrations/0005` 指向废止件、且本仓库无 `migrations/`）** + **V2.2.13 屏端自解绑入口定案（长按右下角 3 秒＋二次确认，`released:false` 不是失败）** + **V2.2.15 撤销 V2.2.14 的未登录控制端（guest），并新增「绑还在、码没了 ⇒ `revoked`/`code_rotated`」** + **V2.2.16 屏端绑定只认服务端返回（同源 `localStorage`／`BroadcastChannel` 不得作为绑定依据）＋ §8 两处 CO-05 前陈述订正** + **V2.2.17 指针与关闸：`docs/changes/…` 一律为仓库外路径（解析点＝运维台账）／KR-0005-01 由 rev2b（4004→4092）关闸** + **V2.2.18 §4.5 权限判据改 `device_bindings.user_id`（`device.user_id` 自 CO-05 起停止写入 ⇒ 原判据让本接口恒 `1003`、整节不可用；与 §4.6 同源）** + **V2.2.19 自检项去掉会腐烂的计数（裸 grep 的命中数随 §10 追加而变，只留「判据行 0 命中」这一条不变式）** + **V2.2.20 `/devices/register` 限流定案（按设备 3 次/分钟＋按 IP 60 次/分钟·突发 20；新增 `4097`；只限新注册，不影响已持凭据的设备）** + **V2.2.21 控制码改回 6 位＋首次接管需控制端确认＋三层枚举防线（新增 §4.2.1）** + **V2.2.22 歌词打点写入（§2.5，新增 `4098`）＋待机背景 R2 直传（§4.8，新增 `2003`）** + **V2.2.23 音频存量迁到 R2（§2.3 改 `audioUrls`、新增 §2.6 补漏同步、新增 `4099`）**，见 §10 变更记录）
 - **更新日期**: 2026-11-29
 - **基础路径**: `/api/v1`
 - **维护人**: 软件开发工程师（接口实现）、软件产品设计（接口定义）
@@ -122,8 +122,12 @@ GET /music/{id}
     "xuhao": 1,
     "years": "2026",
     "categoryName": "专用1",
-    "audioUrl": "https://xxx.xxx.top/assets/xxxx.mp3",
-    "accompanimentUrl": "https://xxx.xxx.top/assets/xxxx.mp3",
+    "audioKey": "新编/001.歌名001.mp3",
+    "audioUrls": [
+      "https://r2files.242500.xyz/praise/%E6%96%B0%E7%BC%96/001.%E6%AD%8C%E5%90%8D001-%E5%90%88.mp3",
+      "https://r2files.242500.xyz/praise/%E6%96%B0%E7%BC%96/001.%E6%AD%8C%E5%90%8D001.mp3"
+    ],
+    "accompanimentUrl": "https://r2files.242500.xyz/praise/%E6%96%B0%E7%BC%96/001.%E6%AD%8C%E5%90%8D001-%E4%BC%B4%E5%A5%8F.mp3",
     "coverUrl": "https://xxx.xxx.top/assets/xxxx.jpg",
     "sheetMusicUrl": "https://xxx.xxx.top/assets/xxxx.jpg",
     "lyric": "宇宙广阔无垠，\n世界遍满祂的大能",
@@ -133,6 +137,10 @@ GET /music/{id}
 }
 ```
 映射第三方：`GET {MUSIC_BASE}/ry-api/start/zanmei/sgb/{id}` 的 `dmturl` 对象。
+
+- **`audioUrls` 是播放源，顺序即优先级**（`-合` 在前，见 V3.0 §5.2.8）；播放器取第一个能加载的。
+- **`audioKey`** 是 R2 相对键，控制台"音频来自哪"与排障用。
+- **`dmturl.adUrl` 不下发、也不入库到播放字段**：它只是同步时的下载源（红线 13）。老接口的 `audioUrl` 字段保留一个版本兼容期，值＝`audioUrls[0]`，实现新代码不得读它。
 
 ### 2.4 触发同步（管理员）
 ```
@@ -162,6 +170,30 @@ Authorization: Bearer <JWT>
 - **乐观锁**：请求带 `baseUpdatedAt`，与服务端 `timing_updated_at` 不一致 ⇒ `4098`，回包 `data.current = {timing, timingUpdatedAt, updatedBy}`，前端提示「张三 3 分钟前刚改过，要覆盖吗」。不带 `baseUpdatedAt` 视为强制覆盖（仅供管理端脚本）。
 - 上限：`timing` ≤ 500 项、总长度 ≤ 64KB（超过 2001），`t` 必须单调不减。
 - **不新增「按歌查打点」的独立接口**：详情 `GET /music/{id}` 的响应体里直接带 `lyricTiming`（与 `lrc` 平级），少一次往返，也少一条可枚举通道。
+
+### 2.6 音频补漏同步（管理员；R2）
+```
+POST /admin/music/audio/sync
+Authorization: Bearer <JWT>
+{ "dryRun": true }
+```
+```json
+{ "code": 0, "data": {
+  "runId": "r7f1c2a9",
+  "counts": { "present": 412, "missing": 18, "misplaced": 2, "extra": 5, "needs_attention": 3, "source_missing": 7 },
+  "items": [ { "id": "6a5347…", "kind": "missing", "target": "新编/001.歌名001.mp3" } ]
+} }
+```
+```
+GET /admin/music/audio/report?runId=r7f1c2a9     → 全量明细（分页）
+```
+- **只补漏、不覆盖**：`kind=missing` 才下载 `dmturl.adUrl` 并 `PUT` 到目标键；`present` 一律跳过（R2 上已有对象永不覆盖，老师可能手工换过）。
+- **五类差异**（与 `songSync` 同语义）：`present` 已存在 / `missing` 缺 / `misplaced` 同名在别的目录 / `extra` R2 多出来 / `needs_attention` 需人工（`shiji_index=8` 无分类标记、或 `shiji_index` 未映射）。
+- **`source_missing`**：源站 `isad=false`（无音频），持久记住，后续同步直接跳过，不再反复超时。
+- **`dryRun:true` 只出报告不下载**——默认行为，管理员确认后再传。
+- 单次运行**全局串行**（已有 run 在跑 ⇒ `4099`），并发 3、失败重试 2 次（与 `songSync` 默认一致）。
+- 完成后回写 `music_items.audio_key / audio_urls`（`;` 拼接、`-合` 在前）。
+- 权限：仅管理员（教师看不到入口，见 V3.0 §3.1）。
 
 ## 3. 文章（人工阅读导航，无播放）
 
@@ -614,6 +646,7 @@ POST /cast/presign
 | 4096 | 当前场景禁止起音乐（`error: "audio_blocked_by_scene"`） | 409 |
 | 4097 | 注册过于频繁（`/devices/register`：按设备 3 次/分钟、按 IP 60 次/分钟·突发 20；**只限新注册**，不影响已持凭据的设备；响应带 `Retry-After`） | 429 |
 | 4098 | 打点写入冲突（`baseUpdatedAt` 与服务端 `timing_updated_at` 不一致），回包 `data.current` 附当前值 | 409 |
+| 4099 | 已有音频同步任务在运行（`/admin/music/audio/sync` 全局串行） | 409 |
 
 > **可选 `error` 字段（V2.3）**：包络可选新增机器名 `error`，例 `{code:4096, error:"audio_blocked_by_scene", msg:"板书/文章期间不播放音乐"}`。只增不改：无此字段时前端按 `code` 路由，旧行为不变。
 
@@ -621,6 +654,7 @@ POST /cast/presign
 
 ## 10. 变更记录
 
+- **V2.2.23 (2026-11-29)**：**播放源改为 R2（`audioUrls`），新增音频补漏同步（§2.6）**（产品定案：音频是内部资源、无版权授权问题；存储与命名规则沿用 `songSync` 已跑通的实现）。① §2.3 详情响应新增 `audioKey` 与 `audioUrls[]`（顺序即优先级、`-合` 在前），**`dmturl.adUrl` 不再下发**；旧 `audioUrl` 保留一个版本兼容期，值＝`audioUrls[0]`。② 新增 `POST /admin/music/audio/sync`（默认 `dryRun`）与 `GET /admin/music/audio/report`：与 R2 比对出 `present/missing/misplaced/extra/needs_attention/source_missing` 六类，**只对 `missing` 下载并上传**，`present` 永不覆盖。③ 键名规则与目录映射写入产品文档 V3.0 §5.2.8（`{目录}/{NNN}.{歌名}{-合}.mp3`、`shiji_index=8` 按标题标记、例外表优先），本文不复述。④ 新增 `4099`（同步任务全局串行）。**为什么不在本文件里重写命名规则**：它同时约束 R2 真实文件、`music_items.audio_urls` 与历史库 `praise_song.praise_audio_url` 三处，规则形状必须单点定义——产品文档 §5.2.8 是指针。
 - **V2.2.22 (2026-11-29)**：**歌词打点落库（§2.5）＋待机背景走 R2 直传（§4.8）**（产品定案：打点作为歌曲的一个字段存；背景存 Cloudflare R2）。① `PUT /music/items/{id}/lyric-timing`：整段覆盖写 `music_items.lyric_timing`（JSON `[{i,t}]`），与 `lrc` 素材分开；**任何登录账号可写**（教师也要打点），曲目增删改仍限管理员；带 `baseUpdatedAt` 做乐观锁，冲突 `4098` 回带当前值；≤500 项 / ≤64KB / `t` 单调不减；详情接口直接回带 `lyricTiming`，**不新增按歌查打点的接口**。② `POST /standby/presign` + `/standby/commit` + `GET /standby/assets` + `DELETE /standby/assets/{id}`：控制台压缩后**直传 R2**（预签名 PUT 5 分钟、只对单 key、只收 `image/*`），Worker 不过手字节；**读走 R2 自定义域公开读**——与板书素材刻意不同：板书是"这次投送"用 10 分钟签名，背景要长期挂着，签名会过期；`r2Key` 带 8 位随机段防枚举。③ `commit` 是必做步骤（校验对象存在且 ≤1.5MB 才入列表），未 commit 的对象按孤儿由 Cron 清 24h 前；删除是**软删**（列表立刻消失、对象留 30 天），避免正在显示的屏白屏。④ 限额：单张 ≤1.5MB、建议 ≤1920×1080、`jpeg|png|webp`、每人 ≤20 张（`2003`）。**未动**：`/cast/presign` 与板书素材口径、`music/*` 查询接口形状、`device*` 全部接口、`4097` 注册限流。
 - **V2.2.21 (2026-11-29)**：**控制码改回 6 位 + 新增接管确认与三层枚举防线（`§4.2.1`）**（产品定案：保留 6 位好念，靠结构防线补强度；同源见 `V3.0 §4.1.1`）。① `POST /devices/bind` 的 `code` 由 **8 位改 6 位**（`§4.2`、`§4.7` 同步；输码框 3-3 分组，与产品 §4.1 一致）。② **首次接管不再直接绑定**：校验通过只生成 `device_bind_requests`（`pending`，TTL 60s），返回 `{state:"pending", requestId, expiresAt}`；控制端 `POST /devices/bind-requests/{id}` `approve` 后才写 `device_bindings` 与 `bind` 快照（同一事务）。已绑定的同户重绑、已绑设备的 `GET /devices/me` 自检**不走确认**（否则冷启动会让老师反复点允许）。③ **三层计数（只计失败）**：单设备 5 次→锁 5 分钟、15 次/24h→锁 24h（可 `approve` 解）；单 IP 10 次/分钟（沿用）、100 次/小时→锁 6 小时；单码 30 次/30 分钟→该码新绑定冷却 30 分钟并通知控制端。④ `4092` 文案扩为「不存在 / 已轮换 / 码冷却中」统一回答，**响应时延恒 ≥300ms**（去时序侧信道）。⑤ 失败写 `device_bind_events(action='bind_fail')` + IP/UA，同 IP 24h >100 告警（`action` 复用既有枚举，不新增值）。⑥ 明确**不做**：按码查状态接口、错 N 次自动换码、加校验位/字母。**为什么必须做结构性防线**：单 IP 10 次/分钟的命中期望是 `1e6÷2÷10`≈35 天，100 个 IP 的僵尸网可压到 8 小时——纯限流挡不住；而"猜中码也拿不到绑定"把枚举收益直接归零。**未动**：`/devices/register` 与其 `4097` 限流、`/devices/me` 三态、`/devices/unbind`、`/devices/me/release`、`rotate` 语义与 `revokedCount`、`deviceToken` 长期有效口径。
 - **V2.2.20 (2026-11-19)**：**`/devices/register` 限流定案（新增错误码 `4097`；零接口形状变更、零字段变更、零 schema 变更）**。① **起因**：`/devices/register` 自 V2.2.5 起是无鉴权开放接口，本文档此前**只**在 §8 写「控制接口单设备 20 req/s」、对注册接口**没有任何限流**——这是我方缺口，不是产品缺口。Chief 02:21 提出的口径是「10 次/分钟/IP」，我复核后**否掉**：一间教室 30 台屏出口是同一个 NAT IP，课间一起冷启动注册时前 10 台通过、后 20 台全 `429`，而屏没有退避就表现为「这台用不了」；学校多网段共享出口更糟。② **定为三条**：按设备（`fingerprint`，缺省用 `deviceName`+`clientType` 稳定哈希）60 秒 **3 次**——注册幂等，命中已存在设备返回同一行同一 `deviceId`，**不计失败不计闸**；按 IP 60 秒 **60 次**、突发 **20**（令牌桶）作粗闸只挡脚本；`429` **必须**带 `Retry-After`，`data.retryAfter` 同值，屏端按 1s/2s/4s 退避、最多 3 次。③ **边界写死**：限流**只作用于「新注册」**，`§4.6` 自检、`beat`、`§4.4` 列表不受影响——否则一次冷启动风暴会让 30 台已装好的屏集体「掉线」，而那 30 台其实一直是好的。④ **实现位置**：优先 Cloudflare 边缘速率规则（不占 Worker 配额、不碰 D1）；Worker 内用 KV／Durable Object 60s 窗口计数；**不得用 D1 计数**（每次注册一次写，风暴正好打满）。⑤ **与 `4094` 同源**：「10 次/分钟」是防枚举预算，不是防装机预算（`§4.2`）；本条把同一原则从「输码」移用到「装机」。⑥ 信息头 V2.2.19 → **V2.2.20**（同 R-02）。**未动**：`4091`／`4092`／`4094`／`4095`／`4096`、`/devices/bind`、`/devices/me/release`、`/control-code/rotate` 的 `revokedCount` 口径、`GET /devices/me` 三态。

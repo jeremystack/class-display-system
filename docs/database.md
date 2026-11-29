@@ -78,7 +78,11 @@ CREATE TABLE music_items (
     lyric_timing TEXT,                  -- 打点：JSON [{i,t}]，NULL=未打点（回落 lrc / 等分播种）
     timing_updated_at INTEGER,          -- 打点最后修改时间（乐观锁用）
     timing_updated_by TEXT,             -- 打点最后修改人（显示"张三 3 分钟前改过"）
-    audio_url TEXT NOT NULL,            -- 主音频 URL
+    audio_key TEXT,                     -- R2 相对键：新编/001.歌名.mp3（播放源的唯一真相）
+    audio_urls TEXT,                    -- 全部播放源，';' 拼接、-合 在前；NULL=未同步
+    audio_url TEXT NOT NULL,            -- 兼容旧字段＝audio_urls 的第一项（新代码不读）
+    source_id TEXT,                     -- 源站 sgb{id}，同步与回溯用
+    audio_checked_at INTEGER,           -- 上次与 R2 比对的时间（避免每轮全量 list）
     accompaniment_url TEXT,             -- 伴奏 URL
     cover_url TEXT,                     -- 封面图片 URL
     isad INTEGER DEFAULT 0,             -- 是否广告（0 否 1 是）
@@ -86,6 +90,12 @@ CREATE TABLE music_items (
     updated_at INTEGER DEFAULT (strftime('%s', 'now'))
 );
 ```
+
+**音频三列的关系（V2.3.9）**：`audio_key` 是 R2 相对键（`新编/001.歌名.mp3`），`audio_urls` 是可直接播放的绝对 URL（`https://r2files.242500.xyz/praise/{percent-encoded key}`，多音频 `;` 拼接、`-合` 在前）。**`audio_url` 只作兼容**：老数据在用、老接口在读，新代码一律读 `audio_urls`。命名规则见 V3.0 §5.2.8（不在本文复述——规则同时约束 R2 真实文件与历史库 `praise_song.praise_audio_url`，只能单点定义）。
+
+- **为什么不存 `dmturl.adUrl`**：那是第三方中转链，会限速、会换域名；一旦写进库，换域名就要跑全量 UPDATE，而且换域名期间播放全挂。`adUrl` 只在同步时用一次（V3.0 §2 红线 13）。
+- **`source_id` 必须有**：例外表与"需人工"清单都是按源记录 id 兜底的；没有它，源站改了 `xuhao` 就再也对不回同一首。
+- **`audio_checked_at` 的用途**：R2 `list` 一次要翻页，全量比对在 400+ 首时也不便宜。按"上次比对时间 + 该曲 `updated_at`"可只重算近期变动的条目。
 
 **`lyric_timing` 为什么单独一列而不是塞进 `lrc`**：打点是"每句的毫秒时间码"，而 `lrc` 是第三方给的文本素材。混在一起会有三个后果：① 同步接口时无法判断"这条 LRC 是素材还是老师改的"；② 老师改一句词就要重写整段 LRC，容易把别人的打点冲掉；③ 前端要么全量解析文本要么全量回写，冲突面大。分开存后 `lrc` 归素材、`lyric_timing` 归本系统，优先级 `lyric_timing > lrc > 等分播种`（V3.0 §5.2.5）。
 
