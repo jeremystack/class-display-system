@@ -92,11 +92,11 @@ a{color:var(--accent)}
     <ul class="points">
       <li><span class="k">1</span><span><b>控制台</b>与<b>单屏模式</b>需要登录；登录态 7 天内免重复输入。</span></li>
       <li><span class="k">2</span><span><b>投屏端不用登录</b>——教室那块屏只输 6 位控制码接管，屏端不留任何内容。</span></li>
-      <li><span class="k">3</span><span>曲库全机构共享，但<b>手动加的曲目归你自己</b>；别人能看能用，不能改。</span></li>
+      <li><span class="k">3</span><span><b>曲库全机构共享、只由管理员维护</b>（加 / 改 / 删 / 同步接口）；老师这边只负责选用。今日预选按账号存。</span></li>
     </ul>
     <div class="foot">
-      原型说明：真实实现是 JWT + bcrypt（需求 §3.1 / §9.4）。这里不连后端，
-      账号写在前端常量里，登录态存本机 localStorage。
+      原型说明：真实实现是 JWT + bcrypt（需求 §3.1 / §9.4）。这里不连后端——
+      账号表存在本机 localStorage，管理员在控制台里建的号本机立即可登。
     </div>
   </section>
 
@@ -132,6 +132,7 @@ a{color:var(--accent)}
     </form>
 
     <div class="hint">
+      账号由<b>管理员自建</b>（控制台 → 头像 → 账号管理），未接统一身份。<br>
       演示账号（点一下填入）：<b>teacher / 123456</b>（教师）、<b>admin / admin123</b>（管理员）
       <div class="acc">
         <button type="button" data-fill="teacher|123456">教师账号</button>
@@ -152,11 +153,23 @@ a{color:var(--accent)}
   var LS=window.localStorage;
   var $=function(id){ return document.getElementById(id); };
 
-  // 演示账号表（真实实现由服务端 POST /auth/login 校验 bcrypt 哈希）
-  var ACCOUNTS=[
-    {u:'teacher', p:'123456',  name:'王老师',    role:'教师',   id:'u_teacher'},
-    {u:'admin',   p:'admin123',name:'教务管理员', role:'管理员', id:'u_admin'}
+  // ── 账号表（自建）──
+  // 真实实现：账号由管理员在控制台里建立，密码 bcrypt 存服务端。
+  // 原型：账号表放 localStorage（键 cds.v1128.accounts），与控制台的「账号管理」共用一份。
+  var ACC_KEY='cds.v1128.accounts';
+  var SEED=[
+    {id:'u_teacher', u:'teacher', name:'王老师',     role:'教师',   pwd:'123456',  disabled:false},
+    {id:'u_admin',   u:'admin',   name:'教务管理员', role:'管理员', pwd:'admin123',disabled:false}
   ];
+  function accounts(){
+    var a=null;
+    try{ a=JSON.parse(LS.getItem(ACC_KEY)||'null'); }catch(e){ a=null; }
+    if(!a || !a.length){
+      a=SEED.map(function(x){ return {id:x.id,u:x.u,name:x.name,role:x.role,pwd:x.pwd,disabled:false}; });
+      try{ LS.setItem(ACC_KEY, JSON.stringify(a)); }catch(e){}
+    }
+    return a;
+  }
 
   var next=(function(){
     var m=/[?&]next=(console|screen)/.exec(location.search);
@@ -228,9 +241,11 @@ a{color:var(--accent)}
     var a=$('acc').value.trim(), p=$('pwd').value;
     if(!a || !p){ $('err').textContent='账号和密码都要填'; return; }
 
-    var hit=null;
-    for(var i=0;i<ACCOUNTS.length;i++){ if(ACCOUNTS[i].u===a && ACCOUNTS[i].p===p) hit=ACCOUNTS[i]; }
+    var hit=null, hitAcc=null, ACC=accounts();
+    for(var i=0;i<ACC.length;i++){ if(ACC[i].u===a){ hitAcc=ACC[i]; if(ACC[i].pwd===p) hit=ACC[i]; } }
     if(!hit){
+      // 账号停用单独提示（这是管理员主动做的，不涉及枚举风险）；其余一律"账号或密码不对"
+      if(hitAcc && hitAcc.disabled){ $('err').textContent='该账号已停用，请联系管理员'; return; }
       fails++;
       if(fails>=5){ lockedUntil=Date.now()+60000; fails=0; setLockUI(); $('err').textContent='尝试次数过多，请 60 秒后再试'; return; }
       $('err').textContent='账号或密码不对（还可以试 '+(5-fails)+' 次）';
@@ -239,6 +254,7 @@ a{color:var(--accent)}
     }
     fails=0;
     var remember=$('remember').checked;
+    try{ hit.lastLogin=Date.now(); LS.setItem(ACC_KEY, JSON.stringify(ACC)); }catch(e){}
     saveUser({
       id:hit.id, name:hit.name, role:hit.role,
       ts:Date.now(),

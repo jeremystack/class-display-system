@@ -284,15 +284,24 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
 .srcbadge.lock{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
 .libempty{padding:34px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
 .libempty b{display:block;color:var(--text);font-size:14px;margin-bottom:6px}
-/* 曲目编辑表单 */
-.frm{padding:12px 14px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;overflow:auto}
+/* 曲目编辑表单 */.frm{padding:12px 14px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;overflow:auto}
 .frm .f{display:flex;flex-direction:column;gap:4px;min-width:0}
 .frm .f.wide{grid-column:1 / -1}
+.frm .f[hidden]{display:none}
 .frm label{font-size:12px;color:var(--muted)}
 .frm label .req{color:var(--danger)}
 .frm input,.frm select,.frm textarea{width:100%;min-height:34px}
 .frm textarea{min-height:132px;resize:vertical;font:12px/1.7 ui-monospace,Menlo,monospace}
 .frm .hintx{font-size:11px;color:var(--muted);line-height:1.6}
+/* 账号管理 */
+.acctbody{flex:none;height:min(54vh,420px);overflow:auto;padding:6px 12px}
+.acctrow{display:flex;align-items:center;gap:9px;padding:9px 6px;border-bottom:1px solid var(--border);font-size:13px}
+.acctrow .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctrow .who .u{color:var(--muted);font-size:11.5px;font-family:ui-monospace,Menlo,monospace;margin-left:7px}
+.acctrow .meta{flex:none;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.acctrow .meta.off{color:var(--danger)}
+.acctrow .acts{display:flex;gap:4px;flex:none}
+.acctrow .acts button{min-height:26px;padding:0 8px;font-size:12px;border-radius:7px}
 .designnote{padding:12px 14px;border-top:1px solid var(--border);background:var(--raised2);font-size:12px;line-height:1.8;color:var(--muted);max-height:34vh;overflow:auto}
 .designnote b{color:var(--text)}
 .designnote ol{margin:6px 0 0 18px;padding:0}
@@ -439,7 +448,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       <span class="tip">
         <b id="uFullName">—</b>
         <div id="uMeta" style="color:var(--muted)">—</div>
-        <div class="trow"><button type="button" id="logoutBtn" class="ghost">退出登录</button></div>
+        <div class="trow">
+          <button type="button" id="acctBtn" hidden>账号管理</button>
+          <button type="button" id="logoutBtn" class="ghost">退出登录</button>
+        </div>
         <div style="margin-top:6px;color:var(--muted)">退出只是退出这台电脑，<b>教室屏不会回输码页</b>——屏只认控制码，不认人。</div>
       </span>
     </div>
@@ -583,25 +595,25 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         <button data-libsrc="manual" aria-pressed="false">手动维护</button>
       </div>
       <input id="libSearch" placeholder="搜索歌名 / 编号 / 分类" autocomplete="off" style="flex:1;min-width:140px;max-width:250px">
-      <button class="smallbtn" id="libSync" title="从第三方接口拉取分类与曲目">⟳ 同步接口</button>
-      <button class="smallbtn primary" id="libAdd" title="手动添加一首，可只填歌名">＋ 手动添加</button>
+      <button class="smallbtn admin-only" id="libSync" title="从第三方接口拉取分类与曲目（管理员）">⟳ 同步接口</button>
+      <button class="smallbtn primary admin-only" id="libAdd" title="手动添加一首，可只填歌名（管理员）">＋ 手动添加</button>
       <button class="close smallbtn" data-close="libModal">关闭</button>
     </div>
     <div class="libmeta">
       <span>接口源 <span class="k" id="libApiBase" title="真实地址由后端配置；原型用占位域名">xxx.xxx.top/ry-api</span></span>
       <span class="dotsep"></span>
       <span>分类 <span class="k" id="libCatN">0</span></span>
-      <span>曲目 <span class="k" id="libSongN">0</span></span>
+      <span>曲库 <span class="k" id="libSongN">0</span></span>
       <span>歌词就绪 <span class="k" id="libLyN">0</span></span>
       <span class="dotsep"></span>
-      <span>共享曲库 · 我的 <span class="k" id="libMineN">0</span> · 机构 <span class="k" id="libOrgN">0</span></span>
+      <span>手动 <span class="k" id="libMineN">0</span> · 接口 <span class="k" id="libOrgN">0</span></span>
       <span class="dotsep"></span>
       <span id="libSyncAt">从未同步</span>
-      <span class="wide-only" style="margin-left:auto">同步只补空字段 · 本机改过的不覆盖</span>
+      <span class="wide-only" id="libHint" style="margin-left:auto">同步只补空字段 · 本机改过的不覆盖</span>
     </div>
     <div class="libbody" id="libBody"></div>
     <div class="sheetfoot">
-      <span>＋ 加入今日预选 · ✎ 编辑（歌名 / 分类 / 音频 / 歌词） · 🗑 从曲库删除</span>
+      <span id="libFootHint">＋ 加入今日预选</span>
       <span style="margin-left:auto" id="libFoot">共 0 首</span>
     </div>
   </div>
@@ -632,6 +644,45 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       <button class="ghost smallbtn" id="seDel" style="margin-right:auto">🗑 从曲库删除</button>
       <button class="ghost smallbtn" data-close="songEditModal">取消</button>
       <button class="primary smallbtn" id="seSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 账号管理（仅管理员）：账号自建，不接统一身份 -->
+<div class="modal" id="acctModal" hidden>
+  <div class="sheet" style="width:min(800px,96vw)">
+    <div class="sheethead">
+      <b>账号管理</b>
+      <span style="color:var(--muted);font-size:12px">仅管理员 · 账号自建，未接统一身份</span>
+      <button class="smallbtn primary" id="acctNew">＋ 新建账号</button>
+      <button class="close smallbtn" data-close="acctModal">关闭</button>
+    </div>
+    <div class="acctbody" id="acctBody"></div>
+    <div class="sheetfoot">
+      <span>停用后该账号不能登录，已登录的会话下次打开失效；今日预选与曲库归属按账号存，不随停用丢失</span>
+      <span style="margin-left:auto" id="acctFoot">共 0 个</span>
+    </div>
+  </div>
+</div>
+
+<!-- 新建账号 / 重置密码（同一张表单，两种模式） -->
+<div class="modal" id="acctEditModal" hidden>
+  <div class="sheet" style="width:min(560px,94vw)">
+    <div class="sheethead">
+      <b id="aeTitle">新建账号</b>
+      <span style="color:var(--muted);font-size:12px" id="aeSub">建好把账号与初始密码线下告诉本人</span>
+      <button class="close smallbtn" data-close="acctEditModal">取消</button>
+    </div>
+    <div class="frm" style="grid-template-columns:1fr 1fr">
+      <div class="f" id="aeNameWrap"><label>姓名 <span class="req">*</span></label><input id="aeName" placeholder="例：李老师" autocomplete="off"></div>
+      <div class="f" id="aeUserWrap"><label>账号 <span class="req">*</span></label><input id="aeUser" placeholder="工号 / 手机号" autocomplete="off"></div>
+      <div class="f"><label id="aePwdLab">初始密码 <span class="req">*</span></label><input id="aePwd" placeholder="至少 6 位" autocomplete="new-password"></div>
+      <div class="f" id="aeRoleWrap"><label>角色</label><select id="aeRole"><option>教师</option><option>管理员</option></select></div>
+      <div class="f wide"><div class="hintx" id="aeNote">角色只有两级：<b>管理员</b>多两件事——管账号、管曲库；四个场景与今日预选两级完全一样。</div></div>
+    </div>
+    <div class="cffoot" style="border-top:1px solid var(--border)">
+      <button class="ghost smallbtn" data-close="acctEditModal">取消</button>
+      <button class="primary smallbtn" id="aeSave">保存</button>
     </div>
   </div>
 </div>
@@ -668,6 +719,9 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     if(!USER){ try{ LS.removeItem('cds.v1128.user'); }catch(e){} }
   })();
   if(!USER){ location.replace('login.html?next=console'); return; }
+  // 角色只有两级（V2.3.3）：管理员多两件事——管账号、管曲库（音乐增删改）。
+  // 四个场景与今日预选两级完全一样，不做权限差异。
+  var IS_ADMIN = (USER.role==='管理员');
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmt(ms){ var s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
   function toast(msg, isErr){
@@ -1628,8 +1682,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
           +(s.src==='manual'?' · '+esc(s.owner||ME.name):'')+'</span>'
         +'<span class="acts">'
           +'<button data-libop="add" data-id="'+esc(s.id)+'" class="'+(inList?'on':'')+'" title="'+(inList?'已在预选，点它移除':'加入今日预选')+'">'+(inList?'−':'＋')+'</button>'
-          +'<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
-          +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
+          +(IS_ADMIN
+            ? '<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
+             +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
+            : '')
         +'</span></div>';
     }).join('') || ('<div class="libempty"><b>'+(libQuery?'没有匹配的曲目':'这一类还是空的')+'</b>'
         +(libQuery?'换个关键词试试，或点右上「＋ 手动添加」':'接口条目点右上「⟳ 同步接口」拉取；自建曲目点「＋ 手动添加」')+'</div>');
@@ -1639,8 +1695,15 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('libMineN').textContent = SONGS.filter(function(s){ return s.src!=='api'; }).length+' 首';
     $('libOrgN').textContent = SONGS.filter(function(s){ return s.src==='api'; }).length+' 首';
     $('libFoot').textContent = '当前显示 '+list.length+' 首 · 曲库共 '+SONGS.length+' 首'
-      +' · 本机改过 '+SONGS.filter(function(s){ return s.edited; }).length+' 首';
+      +' · 本机改过 '+SONGS.filter(function(s){ return s.edited; }).length+' 首'
+      + (IS_ADMIN?'':' · 只读：曲库由管理员维护');
     $('libSyncAt').textContent = S.libSyncedAt ? ('上次同步 '+S.libSyncedAt) : '从未同步（现为原型内置示例数据）';
+    var hint=$('libHint');
+    if(hint) hint.textContent = IS_ADMIN ? '同步只补空字段 · 本机改过的不覆盖' : '曲库由管理员维护 · 你只能加入今日预选';
+    var fh=$('libFootHint');
+    if(fh) fh.textContent = IS_ADMIN
+      ? '＋ 加入今日预选 · ✎ 编辑（歌名 / 分类 / 音频 / 歌词） · 🗑 从曲库删除'
+      : '＋ 加入今日预选（曲库维护是管理员的事）';
     [].slice.call($('libSeg').children).forEach(function(b){
       b.setAttribute('aria-pressed', b.getAttribute('data-libsrc')===LIB_SRC);
     });
@@ -1746,8 +1809,11 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   $('libBody').addEventListener('click', function(e){
     var b=e.target.closest('[data-libop]'); if(!b) return;
     var op=b.getAttribute('data-libop'), id=b.getAttribute('data-id'), s=libFind(id); if(!s) return;
-    if(op==='edit'){ openSongEdit(id); return; }
-    if(op==='del'){ delSong(id); return; }
+    if(op==='edit' || op==='del'){
+      if(!IS_ADMIN){ toast('曲库由管理员维护，当前账号只能选用', true); return; }
+      if(op==='edit'){ openSongEdit(id); return; }
+      delSong(id); return;
+    }
     if(op==='add'){
       var at=S.music.items.findIndex(function(it){ return it.sid===id; });
       if(at>=0){
@@ -1773,6 +1839,121 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     if(!seEditId) return;
     var id=seEditId; $('songEditModal').hidden=true; delSong(id);
   });
+
+  // ══ 账号管理（仅管理员）══════════════════════════════════════════
+  // 账号自建：建号 / 重置密码 / 停用启用 / 删除。不接统一身份。
+  // 原型把账号表放 localStorage（键 cds.v1128.accounts），登录页读同一份。
+  var ACC_KEY='cds.v1128.accounts';
+  var SEED_ACC=[{id:'u_teacher',u:'teacher',name:'王老师',role:'教师',pwd:'123456',disabled:false},
+                {id:'u_admin',u:'admin',name:'教务管理员',role:'管理员',pwd:'admin123',disabled:false}];
+  function accounts(){
+    var a=null; try{ a=JSON.parse(LS.getItem(ACC_KEY)||'null'); }catch(e){ a=null; }
+    if(!a || !a.length){
+      a=SEED_ACC.map(function(x){ return {id:x.id,u:x.u,name:x.name,role:x.role,pwd:x.pwd,disabled:false}; });
+      try{ LS.setItem(ACC_KEY, JSON.stringify(a)); }catch(e){}
+    }
+    return a;
+  }
+  function saveAccounts(a){ try{ LS.setItem(ACC_KEY, JSON.stringify(a)); }catch(e){} }
+  function fmtStamp(ts){
+    if(!ts) return '';
+    var d=new Date(ts);
+    return (d.getMonth()+1)+'-'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  function adminCount(a){ return a.filter(function(x){ return x.role==='管理员' && !x.disabled; }).length; }
+
+  function renderAcct(){
+    var a=accounts();
+    $('acctBody').innerHTML=a.map(function(x){
+      var self=(x.id===USER.id);
+      return '<div class="acctrow" data-acc="'+esc(x.id)+'">'
+        +'<span class="who">'+esc(x.name||'—')+'<span class="u">'+esc(x.u)+'</span></span>'
+        +'<span class="srcbadge '+(x.role==='管理员'?'api':'manual')+'">'+esc(x.role||'教师')+'</span>'
+        +'<span class="meta'+(x.disabled?' off':'')+'">'+(x.disabled?'已停用':'正常')
+          +(self?' · 当前账号':'')+(x.lastLogin?' · 登录过 '+fmtStamp(x.lastLogin):' · 从未登录')+'</span>'
+        +'<span class="acts">'
+          +'<button data-accop="pwd" data-id="'+esc(x.id)+'" title="重置密码">重置密码</button>'
+          +(self?''
+            :'<button data-accop="toggle" data-id="'+esc(x.id)+'">'+(x.disabled?'启用':'停用')+'</button>'
+            +'<button data-accop="del" data-id="'+esc(x.id)+'" title="删除账号">🗑</button>')
+        +'</span></div>';
+    }).join('') || '<div class="libempty"><b>还没有账号</b>点右上「＋ 新建账号」</div>';
+    $('acctFoot').textContent='共 '+a.length+' 个 · 启用 '+a.filter(function(x){ return !x.disabled; }).length+' 个';
+  }
+
+  var aeMode='new', aeId=null;
+  function openAcctEdit(mode, id){
+    aeMode=mode; aeId=id||null;
+    var a=accounts(), x=id?a.filter(function(v){ return v.id===id; })[0]:null;
+    $('aeTitle').textContent = mode==='new' ? '新建账号' : ('重置密码 · '+(x?x.name:''));
+    $('aeSub').textContent = mode==='new'
+      ? '建好把账号与初始密码线下告诉本人'
+      : '重置后旧密码立即失效，本人下次登录用新密码';
+    $('aeNameWrap').hidden = (mode!=='new');
+    $('aeUserWrap').hidden = (mode!=='new');
+    $('aeRoleWrap').hidden = (mode!=='new');
+    $('aePwdLab').innerHTML = (mode==='new'?'初始密码':'新密码')+' <span class="req">*</span>';
+    $('aeName').value = x?x.name:'';
+    $('aeUser').value = x?x.u:'';
+    $('aeRole').value = x?(x.role||'教师'):'教师';
+    $('aePwd').value='';
+    $('acctEditModal').hidden=false;
+    setTimeout(function(){ $(mode==='new'?'aeName':'aePwd').focus(); }, 30);
+  }
+  function saveAcctEdit(){
+    var pwd=$('aePwd').value;
+    if(pwd.length<6){ toast('密码至少 6 位', true); $('aePwd').focus(); return; }
+    var a=accounts();
+    if(aeMode==='new'){
+      var name=$('aeName').value.trim(), u=$('aeUser').value.trim();
+      if(!name || !u){ toast('姓名和账号都要填', true); return; }
+      if(a.some(function(x){ return x.u===u; })){ toast('账号已存在：'+u, true); return; }
+      a.push({id:'u'+Date.now().toString(36), u:u, name:name, role:$('aeRole').value||'教师',
+              pwd:pwd, disabled:false, createdAt:Date.now()});
+      saveAccounts(a); $('acctEditModal').hidden=true; renderAcct();
+      toast('已建号：'+name+'（'+u+'）—— 把初始密码告诉他本人');
+    } else {
+      var x=a.filter(function(v){ return v.id===aeId; })[0];
+      if(!x){ toast('账号不存在', true); return; }
+      x.pwd=pwd; saveAccounts(a); $('acctEditModal').hidden=true; renderAcct();
+      toast('已重置密码：'+x.name);
+    }
+  }
+  $('acctBody').addEventListener('click', function(e){
+    var b=e.target.closest('[data-accop]'); if(!b) return;
+    var op=b.getAttribute('data-accop'), id=b.getAttribute('data-id');
+    var a=accounts(), x=a.filter(function(v){ return v.id===id; })[0]; if(!x) return;
+    if(op==='pwd'){ openAcctEdit('pwd', id); return; }
+    if(op==='toggle'){
+      if(!x.disabled && x.role==='管理员' && adminCount(a)<=1){ toast('至少保留一个启用的管理员', true); return; }
+      x.disabled=!x.disabled; saveAccounts(a); renderAcct();
+      toast(x.disabled?('已停用：'+x.name+'（不能登录，数据保留）'):('已启用：'+x.name));
+      return;
+    }
+    if(op==='del'){
+      if(x.role==='管理员' && adminCount(a)<=1){ toast('至少保留一个启用的管理员', true); return; }
+      askConfirm({
+        title:'删除账号？',
+        msg:'<div class="quote">'+esc(x.name)+'（'+esc(x.u)+'）</div>'
+          +'<div class="sub">删除后不能登录；TA 的今日预选与曲库归属记录仍在（按账号留存）。'
+          +'只是暂时不让登录的话，用「停用」更合适。</div>',
+        ok:'删除', onOk:function(){
+          saveAccounts(a.filter(function(v){ return v.id!==id; }));
+          renderAcct(); toast('已删除：'+x.name);
+        }
+      });
+      return;
+    }
+  });
+  $('acctNew').addEventListener('click', function(){ openAcctEdit('new'); });
+  $('aeSave').addEventListener('click', saveAcctEdit);
+  $('acctBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    if(!IS_ADMIN){ toast('只有管理员能管理账号', true); return; }
+    $('acctModal').hidden=false; renderAcct();
+  });
+  $('acctBtn').hidden = !IS_ADMIN;
+  if(!IS_ADMIN){ $('libSync').hidden=true; $('libAdd').hidden=true; }
 
   // ── 通用二次确认：危险操作统一走这里（原型不用原生 confirm，样式与暗色主题一致）──
   var cfState=null;
