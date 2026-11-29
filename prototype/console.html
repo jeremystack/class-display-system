@@ -1254,6 +1254,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var it=S.music.items[S.music.idx]||{t:'',dur:245000};
     send({kind:'scene', scene:'music'});
     send({kind:'music', playing:S.music.playing, pos:S.music.pos, idx:S.music.idx, title:it.t,
+      // 原型仍按 px 传（fs）；实现按 mqtt.md V2.2.38 发 lyricGear 档位，投屏按屏宽自己算
       label:itemLabel(it), fs:S.music.fs, dur:it.dur, lyrics:S.music.ly,
       stage:S.music.stage, bg:bgPayload()});
     if(S.music.playing){ S.article.cast=false; S.cast.active=false; S.onScreen={kind:'music', name:it.t}; }
@@ -1977,12 +1978,15 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('cfTitle').textContent=cfState.title||'确认';
     $('cfMsg').innerHTML=cfState.msg||'';
     $('cfOk').textContent=cfState.ok||'确定';
+    // 默认是危险操作（红）；非破坏性动作（如「允许接管」）传 danger:false 走品牌蓝
+    $('cfOk').className=(cfState.danger===false?'primary':'danger');
     $('confirmModal').hidden=false;
   }
   $('confirmModal').addEventListener('click', function(e){
     var b=e.target.closest('[data-cf]'); if(!b) return;
-    var fn=null;
-    if(b.getAttribute('data-cf')==='yes' && cfState && typeof cfState.onOk==='function') fn=cfState.onOk;
+    var fn=null, kind=b.getAttribute('data-cf');
+    if(kind==='yes' && cfState && typeof cfState.onOk==='function') fn=cfState.onOk;
+    if(kind!=='yes' && cfState && typeof cfState.onCancel==='function') fn=cfState.onCancel;
     cfState=null; $('confirmModal').hidden=true;
     if(fn) fn();
   });
@@ -2104,6 +2108,25 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   },250);
 
   // ── 显示端回执 ──
+  // ── 接管确认（V2.3.7）──
+  var pendingBindId=null, bindTimer=null;
+  function finishBind(ok, timeout){
+    clearTimeout(bindTimer); bindTimer=null;
+    var id=pendingBindId; if(!id) return;
+    pendingBindId=null;
+    if(ok){
+      send({kind:'bindAllowed', deviceId:id, ts:Date.now()});
+      var hit=null; S.devices.forEach(function(x){ if(x.id===id) hit=x; });
+      if(hit){ hit.ts=Date.now(); }
+      else S.devices.push({id:id, label:'教室屏幕 '+String(id).slice(-2), ts:Date.now()});
+      saveAll(); renderStatus(); renderDevRows();
+      toast('已允许接管：'+String(id).slice(-4)+'（该屏进入内容态）');
+    } else {
+      send({kind:'bindDenied', deviceId:id, reason:timeout?'timeout':'denied', ts:Date.now()});
+      toast(timeout?'接管请求超时，已自动拒绝':'已拒绝接管请求');
+    }
+  }
+
   // 投屏端是**无状态页面**：它自己什么都不存，刷新/重连时发 hello，
   // 由这里按「控制码绑定关系」把当前画面整份重放一遍。
   function sendSnapshot(reason){
@@ -2140,6 +2163,37 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         saveAll(); renderStatus(); renderDevRows();
       }
       sendSnapshot();
+    }
+    // 首次接管需控制端确认（V2.3.7）。屏端只拿到"待确认"，猜中码也拿不到绑定。
+    if(d.kind==='bindRequest' && d.deviceId){
+      if(pendingBindId){                                   // 同时只处理一台，防刷屏轰炸
+        send({kind:'bindDenied', deviceId:d.deviceId, reason:'busy', ts:Date.now()});
+        return;
+      }
+      pendingBindId=d.deviceId;
+      var bname=d.label||('教室屏幕 '+String(d.deviceId).slice(-2));
+      askConfirm({
+        title:'有屏幕请求接管',
+        msg:'<div class="quote">'+esc(bname)+' · '+esc(String(d.deviceId))+'</div>'
+          +'<div class="sub">它刚输入了你的控制码。<b>不是你的屏就不要允许</b>——允许之后它才能接收投屏内容。'
+          +'60 秒不处理会自动拒绝。</div>',
+        ok:'允许接管', danger:false,
+        onOk:function(){ finishBind(true); },
+        onCancel:function(){ finishBind(false); }
+      });
+      clearTimeout(bindTimer);
+      bindTimer=setTimeout(function(){
+        if(!pendingBindId) return;
+        cfState=null; $('confirmModal').hidden=true;
+        finishBind(false,true);
+      },60000);
+      return;
+    }
+    if(d.kind==='bindCancel' && d.deviceId===pendingBindId){
+      clearTimeout(bindTimer); bindTimer=null; pendingBindId=null;
+      cfState=null; $('confirmModal').hidden=true;
+      toast('屏端已取消接管请求');
+      return;
     }
     if(d.kind==='ackBound' && d.deviceId){
       var hit=null;

@@ -27,6 +27,20 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);user-select
 /* ── 输码态 ── */
 #entry{align-items:center;justify-content:center;text-align:center;padding:6vh 6vw}
 .entry-inner{width:min(520px,88vw)}
+/* 接管确认（V2.3.7）：首次接管不直接进内容态，等控制端点「允许」 */
+.bindwait{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:60}
+.bindwait[hidden]{display:none}
+.bw-card{background:#12161d;border:1px solid #2a3140;border-radius:14px;padding:26px 30px;text-align:center;color:#e8eef8;width:min(430px,86vw)}
+.bw-card b{font-size:1.05rem;font-weight:600}
+.bw-card p{color:#9aa3b2;font-size:.85rem;line-height:1.75;margin:.7rem 0 1.1rem}
+.bw-card .cd{color:#8ab4f8;font-variant-numeric:tabular-nums}
+.bw-dots{display:flex;justify-content:center;gap:6px;margin:0 auto 10px}
+.bw-dots i{width:7px;height:7px;border-radius:50%;background:#8ab4f8;opacity:.25;animation:bwp 1.2s infinite}
+.bw-dots i:nth-child(2){animation-delay:.2s}
+.bw-dots i:nth-child(3){animation-delay:.4s}
+@keyframes bwp{0%,100%{opacity:.2}50%{opacity:1}}
+.bw-card button{font:inherit;font-size:.85rem;color:#e8eef8;background:transparent;border:1px solid #2a3140;border-radius:9px;padding:7px 16px;cursor:pointer}
+.bw-card button:hover{border-color:#8ab4f8}
 .entry-inner h1{font-size:1.6rem;margin:0 0 .4rem;font-weight:600;letter-spacing:.05em}
 .entry-inner p{color:var(--muted);margin:0 0 2rem;font-size:.9rem;line-height:1.7}
 .digits{display:flex;gap:12px;justify-content:center;margin-bottom:1.4rem}
@@ -167,6 +181,15 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       <button class="go" id="go">确认</button>
       <div class="err" id="err"></div>
     </div>
+    <div class="bindwait" id="bindwait" hidden>
+      <div class="bw-card">
+        <div class="bw-dots"><i></i><i></i><i></i></div>
+        <b>已请求接管</b>
+        <p>请在<b style="color:#e8eef8">控制台</b>上点「允许接管」<br>
+           倒计时 <span class="cd" id="bwLeft">60</span> 秒，超时自动取消</p>
+        <button type="button" id="bwCancel">取消</button>
+      </div>
+    </div>
     <span class="reset-hint" id="resetHint">长按 3 秒清除本地码</span>
   </section>
 
@@ -288,19 +311,68 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       if(t){ e.preventDefault(); t.split('').forEach(function(ch,k){ if(inputs[k]) inputs[k].value=ch; }); (inputs[Math.min(t.length,5)]||inputs[5]).focus(); }
     });
   });
+  // ── 输码（V2.3.7：枚举防线 + 首次接管需控制端确认）──
+  // 三层：① 本机连错 5 次锁 60 秒（防现场乱试，可清缓存绕过，故不算安全边界）
+  //      ② 文案统一——不区分"码不存在 / 码冷却中"，不给攻击者反馈
+  //      ③ 码对了也**不直接绑定**：等服务端（这里由控制台代演）确认
+  var fails=0, lockUntil=0, lockTimer=null, bwTimer=null, bwLeft=60;
+  function lockLeft(){ return Math.max(0, Math.ceil((lockUntil-Date.now())/1000)); }
+  function startLock(){
+    clearInterval(lockTimer);
+    $('go').disabled=true;
+    var tick=function(){
+      var l=lockLeft();
+      if(l<=0){
+        clearInterval(lockTimer); $('go').disabled=false; fails=0;
+        $('err').textContent='';
+        return;
+      }
+      $('go').textContent='锁定中（'+l+'s）';
+      $('err').textContent='尝试次数过多，请 '+l+' 秒后再试';
+    };
+    $('go').textContent='锁定中';
+    tick(); lockTimer=setInterval(tick,500);
+  }
+  function bindFail(){
+    fails++;
+    if(fails>=5){ lockUntil=Date.now()+60000; startLock(); return; }
+    $('err').textContent='控制码不对，或这台屏暂时不能接管';
+  }
+  function clearBindWait(){
+    clearInterval(bwTimer); bwTimer=null;
+    $('bindwait').hidden=true;
+    $('go').disabled=false; $('go').textContent='确认';
+  }
+  function requestBind(){
+    $('err').textContent='';
+    $('bindwait').hidden=false;
+    $('go').disabled=true;
+    bwLeft=60; $('bwLeft').textContent=bwLeft;
+    post({kind:'bindRequest', deviceId:deviceId(), label:'教室屏幕', ts:Date.now()});
+    clearInterval(bwTimer);
+    bwTimer=setInterval(function(){
+      bwLeft--;
+      $('bwLeft').textContent=Math.max(0,bwLeft);
+      if(bwLeft<=0){
+        clearBindWait();
+        $('err').textContent='等待超时：请在控制台点「允许接管」后重试';
+      }
+    },1000);
+  }
   function confirmCode(){
+    if(lockLeft()>0){ $('err').textContent='尝试次数过多，请 '+lockLeft()+' 秒后再试'; return; }
     var v=codeValue();
     if(v.length!==6){ $('err').textContent='请输入 6 位数字'; return; }
     var real=LS.getItem('cds.v1128.code');
-    if(real && v!==real){ $('err').textContent='控制码不对，请再看一眼控制台'; return; }
-    $('err').textContent='';
-    try{ LS.setItem('cds.bound','1'); }catch(e){}
-    showContent();
-    post({kind:'ackBound', deviceId:deviceId(), label:'教室屏幕'});
-    hello();                                   // 刚接管：向控制台要当前画面（屏端不留旧状态）
-    sys('已接管', false, 1600);
+    if(!real || v!==real){ bindFail(); return; }
+    requestBind();                            // 码对了也只"请求接管"，不自己认定绑定成功
   }
   $('go').addEventListener('click', confirmCode);
+  $('bwCancel').addEventListener('click', function(){
+    clearBindWait();
+    try{ post({kind:'bindCancel', deviceId:deviceId()}); }catch(e){}
+    $('err').textContent='已取消接管请求';
+  });
 
   function deviceId(){
     try{
@@ -575,6 +647,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
         S.music.lyrics=d.lyrics;
         var nl=normLy(d.lyrics, S.music.dur); if(nl) S.music.ly=nl;
       }
+      // 原型吃 px（fs）；实现吃档位 lyricGear，按 (屏宽×0.92)÷最长行 算 px（V3.0 §5.2.3）
       if(d.fs) S.music.fs=+d.fs;
       if(d.label) S.music.label=d.label;
       if(d.stage && d.stage!==S.music.stage){ S.music.prevStage=S.music.stage; S.music.stage=d.stage; }
@@ -630,6 +703,23 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       if(d.lh) S.cast.lh=+d.lh;
       S.scene = S.cast.active ? 'cast' : 'standby';
       render();
+      return;
+    }
+    if(d.kind==='bindAllowed' && d.deviceId===deviceId()){
+      clearBindWait();
+      $('err').textContent='';
+      try{ LS.setItem('cds.bound','1'); }catch(e){}
+      showContent();
+      post({kind:'ackBound', deviceId:deviceId(), label:'教室屏幕'});
+      hello();                                 // 刚接管：向控制台要当前画面（屏端不留旧状态）
+      sys('已接管', false, 1600);
+      return;
+    }
+    if(d.kind==='bindDenied' && (!d.deviceId || d.deviceId===deviceId())){
+      clearBindWait();
+      $('err').textContent = d.reason==='busy'
+        ? '控制台正在处理另一台屏的请求，稍后再试'
+        : '接管未获允许：请让老师在控制台点「允许接管」';
       return;
     }
     if(d.kind==='bindState' && d.state==='revoked'){

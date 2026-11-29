@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 原型 V2.3.6（含登录）</title>
+<title>CDS 原型 V2.3.7（含登录）</title>
 <style>
 :root{--surface:#0f1115;--raised:#171a21;--border:#262b36;--text:#e6e8ee;--muted:#9aa3b2;--brand:#2563eb}
 *{box-sizing:border-box}
@@ -30,7 +30,7 @@ code{font:12px ui-monospace,monospace;background:#0b0d11;border:1px solid var(--
 </head>
 <body>
 <div class="wrap">
-  <h1>Class Display System · 原型 V2.3.6</h1>
+  <h1>Class Display System · 原型 V2.3.7</h1>
   <p class="sub">登录 → 控制台（PC/移动同一文件）· 投屏端（无状态，输码接管）· 单屏模式（无板书）· 曲库数据源 · 白天/夜间主题</p>
 
   <div class="grid">
@@ -47,7 +47,7 @@ code{font:12px ui-monospace,monospace;background:#0b0d11;border:1px solid var(--
     <a class="card" href="./display.html">
       <span class="badge new">投屏端 · 无状态</span>
       <h2>打开投屏端 →</h2>
-      <p>输自己的 6 位码即接管；<b>屏端不存内容、不需要登录</b>——刷新后会向控制台要一份当前画面，控制台不在线就停在待机。待机背景 / 黑屏 / 音乐（歌名卡 → 上滚入歌词）/ 文章分页 / 板书裁切。<b>双击＝全屏，三击＝输入新控制码。</b></p>
+      <p>输 6 位码 → 控制端点「允许」即接管（首次）；<b>屏端不存内容、不需要登录</b>——刷新后会向控制台要一份当前画面，控制台不在线就停在待机。待机背景 / 黑屏 / 音乐（歌名卡 → 上滚入歌词）/ 文章分页 / 板书裁切。<b>双击＝全屏，三击＝输入新控制码。</b></p>
     </a>
     <a class="card" href="./screen.html">
       <span class="badge">单屏模式 · 需登录</span>
@@ -60,7 +60,7 @@ code{font:12px ui-monospace,monospace;background:#0b0d11;border:1px solid var(--
     <b>怎么看</b>
     <ol>
       <li>先点<b>登录页</b>，用 <code>teacher / 123456</code> 进控制台，顶栏右上能看到当前账号。</li>
-      <li>记下顶栏控制码（悬停或点开可见）；再开<b>投屏端</b>，输这 6 位数字 → 屏幕接管。投屏端不需要登录。</li>
+      <li>记下顶栏控制码（悬停或点开可见）；再开<b>投屏端</b>，输这 6 位数字 → 屏上出现「已请求接管」→ <b>回控制台点「允许接管」</b>才真正生效（60 秒不处理自动拒绝）。投屏端不需要登录。</li>
       <li>两个页面在同一台电脑上会实时同步（BroadcastChannel）；分在两台设备上时，原型不联网，需手动示意。</li>
       <li>投屏端：<b>双击</b>全屏 / 还原；<b>三击</b>输入新的控制码（可取消）；<b>右下角长按 3 秒</b>彻底解绑。</li>
     </ol>
