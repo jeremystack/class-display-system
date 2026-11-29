@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 单屏模式原型 V2.2.6（显控一体）</title>
+<title>CDS 单屏模式原型 V2.3.2（显控一体）</title>
 <style>
 :root{
   /* 每个场景一套样式（V2.1 样式分域示意） */
@@ -79,7 +79,7 @@ body{font-family:var(--ui)}
 #bar button:hover{background:rgba(255,255,255,.13)}
 #bar button[aria-selected="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
 #bar button.danger{border-color:#5a2222;color:#ffb3b3}
-#bar .lab{font-size:.7rem;color:#c8d3e6;opacity:.8;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+#bar .lab{font-size:.7rem;color:#c8d3e6;opacity:.8;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* ── 系统层 / 提示 ── */
 .sys{position:fixed;left:0;right:0;top:0;padding:.7rem 1rem;text-align:center;font-size:.8rem;
@@ -138,6 +138,22 @@ body{font-family:var(--ui)}
   'use strict';
   var LS=window.localStorage, BC=('BroadcastChannel' in window)? new BroadcastChannel('cds-proto') : null;
   var $=function(id){return document.getElementById(id);};
+
+  // ── 登录门禁（V2.3.2）──
+  // 单屏模式走 JWT，与控制台同一登录态；它不用控制码（控制码是给陌生设备的）。
+  var USER=null;
+  (function(){
+    try{ USER=JSON.parse(LS.getItem('cds.v1128.user')||'null'); }catch(e){ USER=null; }
+    var sess=null; try{ sess=sessionStorage.getItem('cds.v1128.user.tmp'); }catch(e){}
+    if(USER && USER.exp && Date.now()>USER.exp) USER=null;
+    if(USER && !USER.exp && !sess) USER=null;
+    if(!USER){ try{ LS.removeItem('cds.v1128.user'); }catch(e){} }
+  })();
+  if(!USER){ location.replace('login.html?next=screen'); return; }
+  (function(){
+    var c=$('chip');
+    if(c) c.textContent='🔊 声音从本机输出 · 单屏模式 · '+(USER.name||USER.id)+(USER.role?('（'+USER.role+'）'):'');
+  })();
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmt(ms){ var t=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
   function sys(text,ms){ var e=$('sys'); e.textContent=text; e.className='sys show'; clearTimeout(sys._t); if(ms) sys._t=setTimeout(function(){e.className='sys';},ms); }
@@ -226,7 +242,7 @@ body{font-family:var(--ui)}
   // ── 分页 / 步进：整章行流 + 真实几何（V2.1.6）
   // 不再维护平行 ruler：getBoundingClientRect() 不含 margin，段距会整体丢失——
   // V2.1.5 在默认 72px 下就裁行（3 个两行节测得 756≤911 通过、实渲染 993.6 → overflow:hidden 静默裁掉最后一行）
-  var A={ready:false, unit:'section', pageIndex:0, sectionIndex:0,
+  var A={ready:false, unit:'section', pageIndex:0, sectionIndex:0, subPage:0, subCount:1, per:1, bodyH:0,
          totalLines:1, viewLines:1, pageCount:1, sectionCount:0, verseLineIndex:[], lineY:[], pageStarts:[0], lh:126};
 
   function artBody(){ return document.querySelector('#surface .article .body'); }
@@ -321,6 +337,8 @@ body{font-family:var(--ui)}
       y += n*lh + gap; total += n;
     });
     A.totalLines=total; A.lh=lh; A.sectionCount=A.L.length;
+    // 节内续显用的「一屏能放几行」：节内没有段距，整屏都能放正文行
+    A.bodyH=H; A.per=Math.max(1, Math.floor((H+0.5)/lh));
     buildPageStarts(H, lh, gap);
     A.ready=true;
     verifyModel(flow);
@@ -372,20 +390,32 @@ body{font-family:var(--ui)}
     return p;
   }
 
-  // V2.3：单屏模式**只有「按节」一种步进**（节＝章）。按屏 / 整章一屏两个入口已删除，
-  // 屏（page）只留在内部用于几何上报，不再作为步进单位。
+  // V2.3.1：单屏模式步进＝「按节 + 节内续显」。
+  // 一次「下一节」先翻本节剩下的行（本节第二屏、第三屏…），本节翻完才进下一节。
+  // 这样长节（诗篇 119、或每行字数压到 6–8 字）的尾部不会再被永久裁掉，
+  // 同时又不像「按屏」那样把下一节的开头并进当前屏。
+  function subCountOf(k){
+    var n=A.L[k]||1, per=A.per||1;
+    return Math.max(1, Math.ceil(n/per));
+  }
   function applyView(silent){
     var body=artBody(); if(!body||!A.ready) return;
     var flow=body.querySelector('.flow'); if(!flow) return;
     A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,A.sectionIndex));
-    var startLine=A.verseLineIndex[A.sectionIndex]||0;
+    A.subCount=subCountOf(A.sectionIndex);
+    A.subPage=Math.max(0, Math.min(A.subCount-1, A.subPage||0));
+    // 第 k 节第 s 屏的起始行＝节首行 + s×每屏行数
+    var startLine=(A.verseLineIndex[A.sectionIndex]||0)+A.subPage*(A.per||1);
     A.pageIndex=pageOfLine(startLine);          // 仅用于 pageMap 上报，不参与步进
     flow.style.transform='translateY(-'+(A.lineY[startLine]||0).toFixed(1)+'px)';
     var foot=document.querySelector('#surface .article .foot');
     if(foot) foot.textContent='';               // 节号在标题栏与控制条上，底栏不再重复
     var seg=document.querySelector('#surface .article .head .seg');
-    if(seg) seg.textContent='第 '+(A.sectionIndex+1)+' / '+A.sectionCount+' 节';
-    var lab=$('asecLab'); if(lab) lab.textContent=(A.sectionIndex+1)+' / '+A.sectionCount;
+    if(seg) seg.textContent='第 '+(A.sectionIndex+1)+' / '+A.sectionCount+' 节'
+      +(A.subCount>1?(' · 续 '+(A.subPage+1)+'/'+A.subCount):'');
+    var lab=$('asecLab');
+    if(lab) lab.textContent=(A.sectionIndex+1)+'/'+A.sectionCount
+      +(A.subCount>1?(' · 屏 '+(A.subPage+1)+'/'+A.subCount):'');
     if(!silent) postPageMap();
   }
 
@@ -407,7 +437,8 @@ body{font-family:var(--ui)}
     var startLine=A.verseLineIndex[A.sectionIndex]||0;
     BC.postMessage({kind:'pageMap', anchor:anchorAt(startLine), unit:'section',
       pageIndex:A.pageIndex, pageCount:A.pageCount, sectionIndex:A.sectionIndex,
-      sectionCount:A.sectionCount, viewLines:A.viewLines});   // 恒 7 字段：totalLines / charsPerLine 都不上行
+      subPage:A.subPage, subCount:A.subCount,
+      sectionCount:A.sectionCount, viewLines:A.viewLines});   // totalLines / charsPerLine 都不上行
   }
 
   // V2.2.20（协议 §4.6 `state.report.layout`）：单屏/显控一体形态（D-3）**必须同样上报几何**。
@@ -445,10 +476,19 @@ body{font-family:var(--ui)}
 
   function stepArticle(dir, steps){
     if(!A.ready) return;
-    var st=Math.max(1,steps||1);
-    var ni=A.sectionIndex+(dir==='prev'?-st:st);
-    A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,ni));
-    if(ni!==A.sectionIndex) sys('已到章末', 1600);
+    var st=Math.max(1,steps||1), end=false;
+    for(var i=0;i<st;i++){
+      if(dir==='prev'){
+        if(A.subPage>0){ A.subPage--; }
+        else if(A.sectionIndex>0){ A.sectionIndex--; A.subPage=subCountOf(A.sectionIndex)-1; }
+        else { end=true; break; }
+      } else {
+        if(A.subPage+1 < subCountOf(A.sectionIndex)){ A.subPage++; }
+        else if(A.sectionIndex+1 < A.sectionCount){ A.sectionIndex++; A.subPage=0; }
+        else { end=true; break; }
+      }
+    }
+    if(end) sys('已到章末', 1600);
     applyView();
   }
 
@@ -632,8 +672,8 @@ body{font-family:var(--ui)}
     if(d.kind==='scroll'){ stepArticle(d.direction||'next', d.steps); return; }
     if(d.kind==='articleUnit'){ return; }
     if(d.kind==='fitOnePage'){ return; }
-    if(d.kind==='article'){ if(typeof d.idx==='number') S.article.idx=d.idx;
-      if(typeof d.section==='number'){ A.sectionIndex=d.section; }
+    if(d.kind==='article'){ if(typeof d.idx==='number' && d.idx!==S.article.idx){ S.article.idx=d.idx; A.subPage=0; }
+      if(typeof d.section==='number'){ A.sectionIndex=d.section; A.subPage=0; }
       if(S.scene!=='article' && d.cast!==false) S.scene='article';
       if(typeof d.cast==='boolean'){ S.article.cast=d.cast; if(d.cast) S.scene='article'; }
       render(); if(S.scene==='article') afterLayout(); }

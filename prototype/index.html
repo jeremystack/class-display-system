@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 原型 V2.2.6</title>
+<title>CDS 原型 V2.3.2（含登录）</title>
 <style>
 :root{--surface:#0f1115;--raised:#171a21;--border:#262b36;--text:#e6e8ee;--muted:#9aa3b2;--brand:#2563eb}
 *{box-sizing:border-box}
@@ -30,31 +30,37 @@ code{font:12px ui-monospace,monospace;background:#0b0d11;border:1px solid var(--
 </head>
 <body>
 <div class="wrap">
-  <h1>Class Display System · 原型 V2.2.6</h1>
-  <p class="sub">控制台（PC/移动同一文件）· 投屏端（含双击全屏 / 三击改码）· 单屏模式 · 待机背景列表 · 白天/夜间主题（2026-11-28）</p>
+  <h1>Class Display System · 原型 V2.3.2</h1>
+  <p class="sub">登录 → 控制台（PC/移动同一文件）· 投屏端（无状态，输码接管）· 单屏模式（无板书）· 曲库数据源 · 白天/夜间主题</p>
 
   <div class="grid">
+    <a class="card" href="./login.html">
+      <span class="badge new">登录 · 需账号</span>
+      <h2>打开登录页 →</h2>
+      <p>控制台与单屏模式都要登录（JWT，勾了「记住我」7 天免输）。演示账号 <b>teacher / 123456</b>、<b>admin / admin123</b>。登录后曲库里手动加的曲目归属本人。<b>投屏端不用登录</b>，只认 6 位控制码。</p>
+    </a>
     <a class="card" href="./console.html">
-      <span class="badge new">控制台 · PC / 移动自适应</span>
+      <span class="badge">控制台 · 需登录</span>
       <h2>打开控制台 →</h2>
-      <p>6 位控制码（掩码，悬停/点开出真码）· 在线（注册在册）/ 已连接（MQTT）两义 · 四场景 · 今日预选（曲目 / 经文）· 文章＋/− 调参、点行即发送 · 板书 6 行起发 · 音乐打点 / 编辑歌词（删句二次确认）· 曲库数据源（接口同步 + 手动增删改）。</p>
+      <p>未登录会先跳登录页。6 位控制码（掩码，悬停/点开出真码）· 在线 / 已连接两义 · 四场景 · 今日预选 · 文章＋/− 调参、点行即发送 · 板书 6 行起发 · 音乐打点 / 编辑歌词（删句二次确认）· 曲库数据源（接口同步只补空、不覆盖本机改动）。</p>
     </a>
     <a class="card" href="./display.html">
       <span class="badge new">投屏端 · 无状态</span>
       <h2>打开投屏端 →</h2>
-      <p>输自己的 6 位码即接管；<b>屏端不存内容</b>——刷新后会向控制台要一份当前画面，控制台不在线就停在待机。待机背景 / 黑屏 / 音乐（歌名卡 → 上滚入歌词）/ 文章按屏容量分页 / 板书裁切。<b>双击＝全屏 / 还原，三击＝输入新控制码。</b></p>
+      <p>输自己的 6 位码即接管；<b>屏端不存内容、不需要登录</b>——刷新后会向控制台要一份当前画面，控制台不在线就停在待机。待机背景 / 黑屏 / 音乐（歌名卡 → 上滚入歌词）/ 文章分页 / 板书裁切。<b>双击＝全屏，三击＝输入新控制码。</b></p>
     </a>
     <a class="card" href="./screen.html">
-      <span class="badge">单屏模式</span>
+      <span class="badge">单屏模式 · 需登录</span>
       <h2>打开单屏模式 →</h2>
-      <p>同一台设备既控又显（<code>#/screen</code>）：没有控制码、按 JWT 直接进。<b>三个场景（无板书）</b>：音乐一屏大字、字号 40–140 可调；文章只有上一节 / 下一节。</p>
+      <p>同一台设备既控又显（<code>#/screen</code>）：没有控制码、按 JWT 直接进。<b>三个场景（无板书）</b>：音乐一屏大字、字号 40–140 可调；文章按节步进，节内超过一屏时续显（`续 2/2`）。</p>
     </a>
   </div>
 
   <div class="note">
     <b>怎么看</b>
     <ol>
-      <li>先开<b>控制台</b>，记下顶栏控制码（悬停或点开可见）；再开<b>投屏端</b>，输这 6 位数字 → 屏幕接管。</li>
+      <li>先点<b>登录页</b>，用 <code>teacher / 123456</code> 进控制台，顶栏右上能看到当前账号。</li>
+      <li>记下顶栏控制码（悬停或点开可见）；再开<b>投屏端</b>，输这 6 位数字 → 屏幕接管。投屏端不需要登录。</li>
       <li>两个页面在同一台电脑上会实时同步（BroadcastChannel）；分在两台设备上时，原型不联网，需手动示意。</li>
       <li>投屏端：<b>双击</b>全屏 / 还原；<b>三击</b>输入新的控制码（可取消）；<b>右下角长按 3 秒</b>彻底解绑。</li>
     </ol>

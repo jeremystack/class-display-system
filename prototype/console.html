@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 控制台原型 V2.2.6（PC / 移动自适应）</title>
+<title>CDS 控制台原型 V2.3.2（PC / 移动自适应）</title>
 <style>
 :root{
   --surface:#0f1115; --raised:#171a21; --raised2:#12151c; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2;
@@ -52,6 +52,12 @@ h1,h2,h3{margin:0;font-weight:600}
 .chip .lab{color:var(--muted);font-size:12px}
 .chip b{font:600 15px/1 ui-monospace,Menlo,monospace;letter-spacing:2px;color:var(--text)}
 .chip.masked b{letter-spacing:3px;color:var(--muted)}
+/* 当前账号 */
+.chip.userchip{gap:7px;cursor:default}
+.chip.userchip .avatar{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;letter-spacing:0}
+.chip.userchip .uname{color:var(--text);font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.userchip .role{font-size:11px;color:var(--muted);border-left:1px solid var(--border);padding-left:8px}
 .seg{display:inline-flex;gap:3px;padding:3px;background:var(--raised2);border:1px solid var(--border);border-radius:10px}
 .seg button{border:none;background:transparent;min-height:28px;padding:3px 10px;border-radius:7px;color:var(--muted);font-size:12px}
 .seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
@@ -305,6 +311,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   .term .grp em{display:none}
   .chip{padding:4px 8px;min-height:32px}
   .chip .lab{display:none}
+  .chip.userchip .role{display:none}
+  .chip.userchip{border-color:transparent;background:transparent;padding:0}
   .seg button{padding:4px 9px}
   .seg .lbl{display:none}
   #displayLink .lbl{display:none}
@@ -420,6 +428,19 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
           <button type="button" id="unbindBtn" class="ghost">全部解绑</button>
         </div>
         <div style="margin-top:6px;color:var(--muted)">换码＝旧码失效、已接管屏幕全部回输码页；不换则一个码可长期接多台。</div>
+      </span>
+    </div>
+
+    <!-- 当前登录用户（曲库「手动条目」的归属就是这个人） -->
+    <div class="chip userchip tipwrap" id="userChip" tabindex="0" aria-label="当前账号">
+      <span class="avatar" id="uAvatar">—</span>
+      <span class="uname" id="uName">—</span>
+      <span class="role" id="uRole">教师</span>
+      <span class="tip">
+        <b id="uFullName">—</b>
+        <div id="uMeta" style="color:var(--muted)">—</div>
+        <div class="trow"><button type="button" id="logoutBtn" class="ghost">退出登录</button></div>
+        <div style="margin-top:6px;color:var(--muted)">退出只是退出这台电脑，<b>教室屏不会回输码页</b>——屏只认控制码，不认人。</div>
       </span>
     </div>
 
@@ -634,6 +655,19 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   var LS = window.localStorage;
   var BC = null; try{ if('BroadcastChannel' in window) BC = new BroadcastChannel('cds-proto'); }catch(e){ BC = null; }
   var $ = function(id){ return document.getElementById(id); };
+
+  // ── 登录门禁（V2.3.2）──
+  // 控制台没有匿名态：没登录直接回登录页，登录成功再跳回来。
+  // 「记住我」＝7 天（exp 时间戳）；不记住＝关掉浏览器即失效（用 sessionStorage 标记顶替服务端会话）。
+  var USER=null;
+  (function(){
+    try{ USER=JSON.parse(LS.getItem('cds.v1128.user')||'null'); }catch(e){ USER=null; }
+    var sess=null; try{ sess=sessionStorage.getItem('cds.v1128.user.tmp'); }catch(e){}
+    if(USER && USER.exp && Date.now()>USER.exp) USER=null;   // 7 天到期
+    if(USER && !USER.exp && !sess) USER=null;                // 没勾记住我，且本次浏览器会话已结束
+    if(!USER){ try{ LS.removeItem('cds.v1128.user'); }catch(e){} }
+  })();
+  if(!USER){ location.replace('login.html?next=console'); return; }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmt(ms){ var s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
   function toast(msg, isErr){
@@ -1517,7 +1551,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   // 注意：删掉接口条目后，下次同步还会拉回来 —— 长期下架要在接口侧处理。
   var LIB_SRC='all', libQuery='';
   // 原型里的"当前登录账号"。真实实现由 JWT 决定；曲库是全机构共享一份，条目按用户归属。
-  var ME={id:'u_demo', name:'我'};
+  var ME={id:USER.id, name:USER.name||USER.id, role:USER.role||'教师'};
   // 同步用的"接口返回"。其中 n001 故意与本地不一致（歌名不同、多带一份 LRC），
   // 用来验证「本机改过的东西不被覆盖」这条规则。
   var API_POOL=[{id:'x003',book:'xmas',num:'003',t:'小伯利恒',dur:196000},
@@ -1918,6 +1952,32 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     nav.insertBefore(btn, nav.querySelector('.hint'));
     btn.addEventListener('click', function(){ openPick(); });
   })();
+
+  // ── 当前账号（顶栏） ──
+  function renderUser(){
+    var nm=USER.name||USER.id;
+    $('uAvatar').textContent=nm.slice(0,1);
+    $('uName').textContent=nm;
+    $('uRole').textContent=USER.role||'教师';
+    $('uFullName').textContent=nm+'（'+(USER.role||'教师')+'）';
+    var t=new Date(USER.ts||Date.now());
+    $('uMeta').textContent='账号 '+USER.id+' · 登录于 '
+      +String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  }
+  $('logoutBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    askConfirm({
+      title:'退出登录？',
+      msg:'<div class="sub">退出后这台电脑回到登录页。<b>已接管的教室屏不会回输码页</b>，保持当前画面——屏只认控制码，不认人。'
+        +'曲库里你手动加的条目仍在，归属不变。</div>',
+      ok:'退出',
+      onOk:function(){
+        try{ LS.removeItem('cds.v1128.user'); sessionStorage.removeItem('cds.v1128.user.tmp'); }catch(e){}
+        location.href='login.html';
+      }
+    });
+  });
+  renderUser();
 
   // 初始化
   applyTheme(); applyCF(); renderCode(); renderStatus();
