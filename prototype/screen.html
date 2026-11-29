@@ -10,7 +10,7 @@
   --standby-bg:#0b1220; --standby-fg:#e8eef8;
   --music-bg:#05070d; --music-fg:#eef2fb; --music-accent:#8ab4f8;
   --article-bg:#0a0f14; --article-fg:#f0ece2; --article-accent:#d8c48a;
-  --cast-bg:#ffffff; --cast-fg:#111318;
+  /* V2.3：单屏模式不再有板书场景（板书只走「控制台 + 投屏端」两设备形态） */
   /* V2.1.6：字号以 px 为准（与 display 同一口径）；--scale 只做旧载荷兼容 */
   --fs:72px; --scale:1.15; --lh:1.75;
   --ui: system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -36,15 +36,18 @@ body{font-family:var(--ui)}
 #surface.blank .standby .room,#surface.blank .standby .clock,#surface.blank .standby .wait{display:none}
 .hotzone{position:fixed;left:0;right:0;bottom:0;height:80px;z-index:30}
 
-/* ── 音乐 ── */
+/* ── 音乐 ──
+   V2.3：单屏模式是**给整个教室看**的画面，不再与控制端歌词区同款。
+   控制端＝全部歌词小字（要能看下一句、要能打点）；单屏＝当前一屏、当前行居中、字号可调（40–140）。 */
 .music{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  background:var(--music-bg);color:var(--music-fg);padding:4vh 6vw}
+  background:var(--music-bg);color:var(--music-fg);padding:3vh 5vw;min-height:0}
 /* V2.1.5：去掉封面（与 display 一致：只留歌名 + 歌词） */
-.music .t{font-size:1.45rem;font-weight:600;letter-spacing:.05em}
-.music .sub{font-size:.78rem;opacity:.55;margin-top:.5rem}
-.lyrics{margin-top:3vh;font-size:1.25rem;line-height:2.1;color:rgba(255,255,255,.42)}
-.lyrics .lyric{transition:color .18s,transform .18s}
-.lyrics .lyric.cur{color:var(--music-accent);transform:scale(1.06)}
+.music .t{font-size:calc(var(--mfs,64px) * .5);font-weight:600;letter-spacing:.04em;line-height:1.25}
+.music .sub{font-size:calc(var(--mfs,64px) * .18);opacity:.5;margin-top:.5em;letter-spacing:.04em;white-space:nowrap}
+.lyrics{margin-top:2.2vh;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+  justify-content:center;font-size:var(--mfs,64px);line-height:1.62;color:rgba(255,255,255,.3)}
+.lyrics .lyric{transition:color .18s;white-space:nowrap}
+.lyrics .lyric.cur{color:var(--music-accent)}
 
 /* ── 文章（分页，禁滚动） ── */
 .article{flex:1;display:flex;flex-direction:column;background:var(--article-bg);color:var(--article-fg);
@@ -61,13 +64,6 @@ body{font-family:var(--ui)}
 .body p .ln.cont{padding-left:0}   /* 换行行与首行齐左（V2.2.5，同 display.html） */
 .article .foot{display:flex;justify-content:flex-end;font-size:.68rem;opacity:.5;min-height:1.4em}
 
-/* ── 板书 ── */
-/* V2.1.62（Jeremyzh 15:26 定案）：板书**不滚动、不降档、不测算**，屏端只裁切；V2.1.43 的竖向
-   滚动一并删除——溢出由发送端控制。
-   歌词另算：它是 transform 视口，不加滚动。 */
-.cast{flex:1;background:var(--cast-bg);color:var(--cast-fg);padding:6vh 6vw;font-family:var(--body);
-  font-size:var(--fs);line-height:var(--lh);white-space:pre-wrap;overflow:hidden}
-
 /* ── 迷你控制条 ── */
 #bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(0);z-index:40;
   display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:999px;
@@ -83,6 +79,7 @@ body{font-family:var(--ui)}
 #bar button:hover{background:rgba(255,255,255,.13)}
 #bar button[aria-selected="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
 #bar button.danger{border-color:#5a2222;color:#ffb3b3}
+#bar .lab{font-size:.7rem;color:#c8d3e6;opacity:.8;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* ── 系统层 / 提示 ── */
 .sys{position:fixed;left:0;right:0;top:0;padding:.7rem 1rem;text-align:center;font-size:.8rem;
@@ -110,20 +107,22 @@ body{font-family:var(--ui)}
     <button role="tab" data-scene="standby">待机</button>
     <button role="tab" data-scene="music">音乐</button>
     <button role="tab" data-scene="article">文章</button>
-    <button role="tab" data-scene="cast">板书</button>
   </div>
   <span class="sep" id="sepM"></span>
   <div class="grp" id="grpMusic">
     <button data-m="prev" title="清单上一首">⏮</button>
     <button data-m="toggle" title="播放 / 暂停">⏯</button>
     <button data-m="next" title="清单下一首">⏭</button>
+    <span class="sep"></span>
+    <button data-mf="-4" title="歌词字号减小">A−</button>
+    <span class="lab" id="mfsLab">64px</span>
+    <button data-mf="4" title="歌词字号增大">A＋</button>
   </div>
   <span class="sep" id="sepA"></span>
   <div class="grp" id="grpArticle">
-    <button data-a="unit" title="切换步进单位：按屏 / 按节（节＝章）">按节</button>
-    <button data-a="prev">上一屏</button>
-    <button data-a="next">下一屏</button>
-    <button data-a="fit" title="按步长降字号直到整章 1 屏">整章一屏</button>
+    <button data-a="prev">◀ 上一节</button>
+    <span class="lab" id="asecLab">1 / 1</span>
+    <button data-a="next">下一节 ▶</button>
     <button data-a="present" class="danger" id="presentBtn">投出</button>
   </div>
   <button id="np" class="np" title="点一下停止背景音乐"></button>
@@ -144,26 +143,41 @@ body{font-family:var(--ui)}
   function sys(text,ms){ var e=$('sys'); e.textContent=text; e.className='sys show'; clearTimeout(sys._t); if(ms) sys._t=setTimeout(function(){e.className='sys';},ms); }
   if(LS.getItem('cds.visuallyOk')) $('visually').style.display='none';
 
-  // ── 状态（V2.1：四场景；待机为默认） ──
+  // ── 状态（V2.3：三场景——板书已从单屏模式移除；待机为默认） ──
+  // 歌词字号：单屏模式自己的档，与控制端那档（20–48）不同量级——
+  // 这是给整个教室看的，默认按视口高派生（1080 → 64px），可 40–140 手调。
+  function defaultMfs(){
+    var h=window.innerHeight||1080;
+    return Math.max(40, Math.min(140, Math.round(h*0.062/4)*4));
+  }
   var S={
     scene:'standby',
     standby:{ mode:'theme' },                     // theme | blank
-    music:{ idx:0, playing:false, pos:0, items:[
+    music:{ idx:0, playing:false, pos:0, fs:null, items:[
       {t:'我心灵得安宁', dur:245000},{t:'奇异恩典', dur:222000},{t:'靠近主', dur:310000}]},
     article:{ idx:0, page:0, cast:false, items:[{t:'诗篇 23 章',ch:23},{t:'约伯记 3 章',ch:3}]},
-    cast:{ active:false, text:'' },
     // 样式按场景分域（V2.1 ④）：演示用两套差异明显的样式
     styles:{ standby:{bg:'#0b1220',fg:'#e8eef8'}, music:{bg:'#05070d',fg:'#eef2fb'},
-             article:{bg:'#0a0f14',fg:'#f0ece2'}, cast:{bg:'#ffffff',fg:'#111318'} }
+             article:{bg:'#0a0f14',fg:'#f0ece2'} }
   };
+  S.music.fs=defaultMfs();
+  S.music.autoFs=true;                 // true＝还没手调过，换屏/全屏时按新视口高重派生
   try{
     var sv=JSON.parse(LS.getItem('cds.consoleState')||'null');
     if(sv){ if(sv.music) S.music.items=sv.music; if(sv.article) S.article.items=sv.article; }
     var st=JSON.parse(LS.getItem('cds.screenState')||'null');
-    if(st){ S.standby=st.standby||S.standby; S.styles=st.styles||S.styles; }
+    if(st){
+      S.standby=st.standby||S.standby; S.styles=st.styles||S.styles;
+      if(st.musicFs){ S.music.fs=Math.max(40,Math.min(140,+st.musicFs||S.music.fs)); S.music.autoFs=false; }
+    }
   }catch(e){}
-  function save(){ LS.setItem('cds.screenState', JSON.stringify({standby:S.standby,styles:S.styles})); }
+  function save(){ LS.setItem('cds.screenState', JSON.stringify({standby:S.standby,styles:S.styles,musicFs:S.music.fs})); }
   function send(m){ if(BC) BC.postMessage(m); }
+  // 单屏模式下每屏能放几行歌词：可用高 ÷ 行高（行高＝字号×1.62），夹在 3–9 行
+  function lyricLines(fs){
+    var avail=(window.innerHeight||1080)*0.60;
+    return Math.max(3, Math.min(9, Math.floor(avail/((fs||64)*1.62))));
+  }
 
   // V2.1.43：演示歌词与 display 共用**同一组 24 行**（原来 display 5 行 / screen 6 行，两套演示都不出滚动，
   // 签字时看不到滚动与居中——一条「看起来对」的演示会把缺陷盖住）
@@ -212,7 +226,7 @@ body{font-family:var(--ui)}
   // ── 分页 / 步进：整章行流 + 真实几何（V2.1.6）
   // 不再维护平行 ruler：getBoundingClientRect() 不含 margin，段距会整体丢失——
   // V2.1.5 在默认 72px 下就裁行（3 个两行节测得 756≤911 通过、实渲染 993.6 → overflow:hidden 静默裁掉最后一行）
-  var A={ready:false, unit:'page', pageIndex:0, sectionIndex:0,
+  var A={ready:false, unit:'section', pageIndex:0, sectionIndex:0,
          totalLines:1, viewLines:1, pageCount:1, sectionCount:0, verseLineIndex:[], lineY:[], pageStarts:[0], lh:126};
 
   function artBody(){ return document.querySelector('#surface .article .body'); }
@@ -358,35 +372,20 @@ body{font-family:var(--ui)}
     return p;
   }
 
+  // V2.3：单屏模式**只有「按节」一种步进**（节＝章）。按屏 / 整章一屏两个入口已删除，
+  // 屏（page）只留在内部用于几何上报，不再作为步进单位。
   function applyView(silent){
     var body=artBody(); if(!body||!A.ready) return;
     var flow=body.querySelector('.flow'); if(!flow) return;
-    var startLine;
-    if(A.unit==='section'){
-      A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,A.sectionIndex));
-      startLine=A.verseLineIndex[A.sectionIndex]||0;
-      A.pageIndex=pageOfLine(startLine);      // pageCount 恒为整章屏数，与 unit 无关
-    } else {
-      A.pageIndex=Math.max(0,Math.min(A.pageCount-1,A.pageIndex));
-      startLine=A.pageStarts[A.pageIndex];
-      A.sectionIndex=sectionOfLine(startLine);
-    }
+    A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,A.sectionIndex));
+    var startLine=A.verseLineIndex[A.sectionIndex]||0;
+    A.pageIndex=pageOfLine(startLine);          // 仅用于 pageMap 上报，不参与步进
     flow.style.transform='translateY(-'+(A.lineY[startLine]||0).toFixed(1)+'px)';
     var foot=document.querySelector('#surface .article .foot');
-    if(foot){
-      if(A.unit==='page'){
-        var nxt=A.pageStarts[A.pageIndex+1];
-        var contTop=(A.pageIndex>0 && A.verseLineIndex.indexOf(startLine)<0);
-        var cut=(nxt!=null && A.verseLineIndex.indexOf(nxt)<0);
-        foot.textContent=(contTop?'（续上） ':'')+(cut?'（续）':'');
-      } else {
-        foot.textContent='节 '+(A.sectionIndex+1)+' / '+A.sectionCount;   // section 模式没有屏概念，也永不标「续」
-      }
-    }
+    if(foot) foot.textContent='';               // 节号在标题栏与控制条上，底栏不再重复
     var seg=document.querySelector('#surface .article .head .seg');
-    if(seg) seg.textContent = A.unit==='section'
-      ? ('第 '+(A.sectionIndex+1)+' / '+A.sectionCount+' 节')
-      : ('第 '+(A.pageIndex+1)+' / '+A.pageCount+' 屏');
+    if(seg) seg.textContent='第 '+(A.sectionIndex+1)+' / '+A.sectionCount+' 节';
+    var lab=$('asecLab'); if(lab) lab.textContent=(A.sectionIndex+1)+' / '+A.sectionCount;
     if(!silent) postPageMap();
   }
 
@@ -405,8 +404,8 @@ body{font-family:var(--ui)}
   }
   function postPageMap(){
     if(!BC || !A.ready) return;
-    var startLine=(A.unit==='section') ? (A.verseLineIndex[A.sectionIndex]||0) : (A.pageStarts[A.pageIndex]||0);
-    BC.postMessage({kind:'pageMap', anchor:anchorAt(startLine), unit:A.unit,
+    var startLine=A.verseLineIndex[A.sectionIndex]||0;
+    BC.postMessage({kind:'pageMap', anchor:anchorAt(startLine), unit:'section',
       pageIndex:A.pageIndex, pageCount:A.pageCount, sectionIndex:A.sectionIndex,
       sectionCount:A.sectionCount, viewLines:A.viewLines});   // 恒 7 字段：totalLines / charsPerLine 都不上行
   }
@@ -447,65 +446,10 @@ body{font-family:var(--ui)}
   function stepArticle(dir, steps){
     if(!A.ready) return;
     var st=Math.max(1,steps||1);
-    if(A.unit==='section'){
-      var ni=A.sectionIndex+(dir==='prev'?-st:st);
-      A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,ni));
-      if(ni!==A.sectionIndex) sys('已到章末', 1600);
-    } else {
-      var np=A.pageIndex+(dir==='prev'?-st:st);
-      A.pageIndex=Math.max(0,Math.min(A.pageCount-1,np));
-      if(np!==A.pageIndex) sys('已到章末', 1600);
-    }
-    var line=(A.unit==='section')?(A.verseLineIndex[A.sectionIndex]||0):A.pageStarts[A.pageIndex];
-    if(A.unit==='section') A.pageIndex=pageOfLine(line); else A.sectionIndex=sectionOfLine(line);
+    var ni=A.sectionIndex+(dir==='prev'?-st:st);
+    A.sectionIndex=Math.max(0,Math.min(A.sectionCount-1,ni));
+    if(ni!==A.sectionIndex) sys('已到章末', 1600);
     applyView();
-  }
-
-  function setUnit(u){
-    var startLine=(A.unit==='section')?(A.verseLineIndex[A.sectionIndex]||0):A.pageStarts[A.pageIndex];
-    A.unit=(u==='section')?'section':'page';
-    if(A.unit==='section') A.sectionIndex=sectionOfLine(startLine);
-    else A.pageIndex=pageOfLine(startLine);
-    applyView();                      // 切 unit 不重发 pageMap：pageCount / sectionCount 恒报、不跳数
-  }
-
-  // 「整章一屏」＝逐级降档到 pageCount==1。顺序（Jeremyzh 12:43）：
-  //   ① 先降行距 1.75→1.2（步长 0.05）→ ② 再把每行字数抬到上限 → ③ 最后降字号（步长 4、下限 24）
-  // 三档到底仍多屏 ⇒ 全部回滚，不留半套样式。
-  function fitOnePage(){
-    var root=document.documentElement.style;
-    var F0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||72;
-    var LH0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh'))||1.75;
-    var CP0=STYLE_CPL, changed=[], done=false;
-    function fits(){ layoutArticle(true); return A.pageCount<=1; }
-    layoutArticle(true);
-    if(A.pageCount<=1){ postPageMap(); sys('整章一屏：已是一屏，未动样式', 2400); return; }
-    var lh=+LH0.toFixed(2);
-    while(!done && lh>1.2+1e-9){
-      lh=+Math.max(1.2, lh-0.05).toFixed(2);
-      root.setProperty('--lh', lh);
-      if(fits()){ changed.push('行距 '+LH0.toFixed(2)+'→'+lh.toFixed(2)); done=true; }
-    }
-    if(!done){
-      var host=artBody(), cap=cplMax(usableW(host));      // V2.2.17：不能传 clientWidth（含 5vw padding）
-      if(cplNow(host)<cap){ STYLE_CPL=cap; rebuildArticle(); if(fits()){ changed.push('每行 '+CP0+'→'+cap+' 字'); done=true; } }
-    }
-    var px=F0;
-    while(!done && px>24){
-      px=Math.max(24, px-4);
-      root.setProperty('--fs', px+'px');
-      if(fits()){ changed.push('字号 '+F0+'→'+px+'px'); done=true; }
-    }
-    if(!done){
-      root.setProperty('--lh', LH0); root.setProperty('--fs', F0+'px'); STYLE_CPL=CP0;
-      rebuildArticle();                                   // V2.2.16：复原 cpl 后必须重切，别留 ② 档的行数
-      layoutArticle(true); postPageMap();
-      sendStyleApplied('整章一屏：已到最小仍多屏，样式已还原');
-      sys('整章一屏：已到最小仍 '+A.pageCount+' 屏，样式已还原', 3200); return;
-    }
-    postPageMap();
-    sendStyleApplied('整章一屏：'+changed.join('、'));   // 三档动过的值必须回带
-    sys('整章一屏：'+changed.join('、'), 3200);
   }
 
   // ── 渲染 ──
@@ -517,11 +461,17 @@ body{font-family:var(--ui)}
       html='<div class="standby">'+(blank?'':'<div class="room">主堂 · 显示终端</div>'+
         '<div class="clock" id="clock">'+clockText()+'</div><div class="wait">等待控制台</div>')+'</div>';
     } else if(S.scene==='music'){
+      // V2.3：只渲染「当前一屏」的歌词（当前行居中），字号取本机档位 --mfs。
+      // 与控制端的区别：控制端是全部歌词小字＋可点可打点；这里是教室画面，一屏大字。
       var it=S.music.items[S.music.idx]||{t:'',dur:245000};
       var cur=Math.min(LYRICS.length-1,Math.floor((S.music.pos/it.dur)*LYRICS.length));
-      html='<div class="music"><div class="t">'+esc(it.t)+'</div>'+
-        '<div class="sub">'+(S.music.playing?'正在播放':'已暂停')+' · 第 '+(S.music.idx+1)+' / '+S.music.items.length+' 首 · '+fmt(S.music.pos)+'</div>'+
-        '<div class="lyrics">'+LYRICS.map(function(l,i){return '<div class="lyric'+(i===cur?' cur':'')+'">'+esc(l)+'</div>';}).join('')+'</div></div>';
+      var n=lyricLines(S.music.fs);
+      var from=Math.max(0, Math.min(Math.max(0,LYRICS.length-n), cur-Math.floor(n/2)));
+      var win=LYRICS.slice(from, from+n);
+      html='<div class="music" style="--mfs:'+S.music.fs+'px"><div class="t">'+esc(it.t)+'</div>'+
+        '<div class="sub">'+(S.music.playing?'正在播放':'已暂停')+' · 第 '+(S.music.idx+1)+' / '+S.music.items.length+' 首 · '+fmt(S.music.pos)+' / '+fmt(it.dur)+'</div>'+
+        '<div class="lyrics">'+win.map(function(l,i){
+          var gi=from+i; return '<div class="lyric'+(gi===cur?' cur':'')+'">'+esc(l)+'</div>';}).join('')+'</div></div>';
     } else if(S.scene==='article'){
       var a=S.article.items[S.article.idx]||{t:'诗篇 23 章',ch:23};
       var vs=VERSES[a.ch]||VERSES[23]; A.verses=vs;
@@ -532,8 +482,6 @@ body{font-family:var(--ui)}
           return '<p data-lines="'+ls.length+'">'+ls.map(function(l,i){
             return '<span class="ln'+(i===0?'':' cont')+'">'+(i===0?'<span class="sn">'+v[0]+'</span>':'')+esc(l)+'</span>';}).join('')+'</p>';}).join('')+'</div></div>'+
         '<div class="foot"></div></div>';
-    } else {
-      html='<div class="cast">'+esc(S.cast.text||'（板书内容来自控制台）')+'</div>';
     }
     s.innerHTML=html;
     var b=$('bar');
@@ -543,15 +491,11 @@ body{font-family:var(--ui)}
     $('grpArticle').style.display = S.scene==='article' ? '' : 'none';
     $('sepA').style.display = S.scene==='article' ? '' : 'none';
     $('presentBtn').textContent = S.article.cast ? '结束' : '投出';
-    // V2.1.6：步进按钮文案随 unit 变——数据里的「节」＝章
-    var bp=document.querySelector('[data-a="prev"]'), bn=document.querySelector('[data-a="next"]');
-    var ub=document.querySelector('[data-a="unit"]');
-    if(ub) ub.textContent=(A.unit==='section'?'按屏':'按节');
-    if(bp) bp.textContent=(A.unit==='section'?'上一节':'上一屏');
-    if(bn) bn.textContent=(A.unit==='section'?'下一节':'下一屏');
+    // V2.3：步进单位固定「按节」（节＝章），不再有按屏/整章一屏，按钮文案不再随状态变
+    $('mfsLab').textContent = S.music.fs+'px';
     $('blankBtn').textContent = (S.scene==='standby' && S.standby.mode==='blank') ? '退出黑屏' : '黑屏';
-    // V2.1.2：非音乐画面下的音乐状态。article/cast 下必为暂停（不提供「继续」，服务端会 409）
-    var muted = (S.scene==='article' || S.scene==='cast');
+    // V2.1.2：非音乐画面下的音乐状态。文章下必为暂停（不提供「继续」，服务端会 409）
+    var muted = (S.scene==='article');
     var npOn = S.scene !== 'music' && (S.music.playing || S.music.pos > 0);
     $('np').textContent = npOn ? ('♪ ' + ((S.music.items[S.music.idx]||{t:'—'}).t) + (muted?'（已暂停）':(' 停止 ' + fmt(S.music.pos)))) : '';
     $('np').style.cssText = npOn ? 'font-size:12px;color:#8ab4f8;padding:0 8px;white-space:nowrap' : 'display:none';
@@ -570,6 +514,11 @@ body{font-family:var(--ui)}
   }
   // V2.2.22：换屏必须先重派生字号，再重排——只 afterLayout 会让 --fs 停在旧视口值。
   function kickLayout(){
+    // 歌词字号没手调过 ⇒ 换屏（全屏 / 窗口化 / 旋屏）后按新视口高重派生，
+    // 否则全屏了还是窗口时算出来的 52px，教室里看不清（同 V2.2.22 正文那处）
+    if(S.scene==='music' && S.music.autoFs){
+      S.music.fs=defaultMfs(); render();
+    }
     if(S.scene!=='article') return;
     clearTimeout(window._rz);
     window._rz=setTimeout(function(){
@@ -603,18 +552,26 @@ body{font-family:var(--ui)}
       send({kind:'music',idx:S.music.idx,pos:S.music.pos,playing:S.music.playing,action:k});
       render(); return;
     }
+    if(t.dataset.mf){
+      // V2.3：单屏模式自己的歌词字号档（40–140，步长 4）。跟控制端 20–48 那档不是一个量级
+      var d=+t.dataset.mf;
+      S.music.fs=Math.max(40, Math.min(140, (S.music.fs||defaultMfs())+d));
+      S.music.autoFs=false;             // 手调过就锁住，换屏不再自动重派生
+      save(); render();
+      sys('歌词字号 '+S.music.fs+'px · 本屏可放 '+lyricLines(S.music.fs)+' 行', 1600);
+      return;
+    }
     if(t.dataset.a){
       var k2=t.dataset.a;
       if(k2==='next'){ stepArticle('next'); return; }
       if(k2==='prev'){ stepArticle('prev'); return; }
-      if(k2==='unit'){ setUnit(A.unit==='section'?'page':'section'); render(); return; }
-      if(k2==='fit'){ fitOnePage(); return; }
-      if(k2==='present'){ S.article.cast=!S.article.cast; sys(S.article.cast?'已投出：显示面=这一屏':'已结束投屏（回到待机）',1800);
-        send({kind:'article',idx:S.article.idx,page:A.pageIndex,unit:A.unit,cast:S.article.cast}); render(); return; }
+      if(k2==='present'){ S.article.cast=!S.article.cast; sys(S.article.cast?'已投出：显示面=这一节':'已结束投屏（回到待机）',1800);
+        // 单屏模式只有按节：上报的 unit 恒为 section，不再带页码
+        send({kind:'article',idx:S.article.idx,section:A.sectionIndex,unit:'section',cast:S.article.cast}); render(); return; }
       render(); return;
     }
-    if(t.id==='np'){   // V2.1.2：article/cast 下不可起音乐；待机下可停
-      if(S.scene==='article' || S.scene==='cast'){ sys('文章/板书期间不播放音乐：先回「待机」或「音乐」',1800); return; }
+    if(t.id==='np'){   // V2.1.2：文章下不可起音乐；待机下可停
+      if(S.scene==='article'){ sys('文章期间不播放音乐：先回「待机」或「音乐」',1800); return; }
       S.music.playing=false;
       send({kind:'music',playing:false,pos:S.music.pos,idx:S.music.idx,action:'stop'});
       sys('已停止播放（画面不动）',1600); render(); return;
@@ -630,10 +587,10 @@ body{font-family:var(--ui)}
   function goto(scene){
     if(scene===S.scene){ render(); if(scene==='article') afterLayout(); return; }
     // V2.1.2：进入「看内容」的画面必须先停音乐（编排 pause-first，不是场景指令的副作用）
-    if((scene==='article'||scene==='cast') && S.music.playing){
+    if(scene==='article' && S.music.playing){
       S.music.playing=false;
       send({kind:'music',playing:false,pos:S.music.pos,idx:S.music.idx,action:'pause'});
-      sys('音乐已暂停（'+(scene==='cast'?'板书':'文章')+'期间不播放）',1800);
+      sys('音乐已暂停（文章期间不播放）',1800);
     }
     S.scene=scene;
     send({kind:'scene',scene:scene});
@@ -654,35 +611,39 @@ body{font-family:var(--ui)}
   var fadeT=null;
   function wake(){ $('bar').classList.remove('dim'); clearTimeout(fadeT); fadeT=setTimeout(function(){ $('bar').classList.add('dim'); },3000); }
   document.addEventListener('mousemove', function(e){ if(e.clientY > innerHeight-80) wake(); });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') wake(); if(/^[1-4]$/.test(e.key)){ goto(['standby','music','article','cast'][+e.key-1]); } });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') wake(); if(/^[1-3]$/.test(e.key)){ goto(['standby','music','article'][+e.key-1]); } });
   $('bar').addEventListener('mouseenter', wake);
   wake();
 
   $('visuallyOk').addEventListener('click', function(){ $('visually').style.display='none'; LS.setItem('cds.visuallyOk','1'); });
 
   // ── 控制台下行（与 console.html / display.html 共用通道） ──
+  // V2.3：单屏模式没有板书场景，收到 cast 指令一律忽略（板书只在「控制台 + 投屏端」形态出现）
   if(BC) BC.onmessage=function(ev){
     var d=ev.data||{};
-    if(d.kind==='scene' && d.scene){ S.scene=d.scene; render(); }
+    if(d.kind==='scene' && d.scene){
+      if(d.scene==='cast'){ sys('单屏模式没有板书模块：板书请用控制台 + 投屏端',2200); return; }
+      S.scene=d.scene; render();
+    }
     if(d.kind==='standby'){ S.standby.mode=d.mode||'theme'; save(); render(); }
     if(d.kind==='music'){ if(typeof d.idx==='number') S.music.idx=d.idx; if(typeof d.pos==='number') S.music.pos=d.pos;
       if(typeof d.playing==='boolean') S.music.playing=d.playing; render(); }
-    if(d.kind==='scroll'){ if(d.unit) setUnit(d.unit); stepArticle(d.direction||'next', d.steps); return; }
-    if(d.kind==='articleUnit'){ setUnit(d.unit); return; }
-    if(d.kind==='fitOnePage'){ fitOnePage(); return; }
-    if(d.kind==='article'){ if(typeof d.idx==='number') S.article.idx=d.idx; if(typeof d.page==='number'){ S.article.page=d.page; A.pageIndex=d.page; }
-      if(d.unit) A.unit=(d.unit==='section'?'section':'page');
+    // 已有 unit / fitOnePage 指令一律按「按节」处理或忽略，不再切换单位
+    if(d.kind==='scroll'){ stepArticle(d.direction||'next', d.steps); return; }
+    if(d.kind==='articleUnit'){ return; }
+    if(d.kind==='fitOnePage'){ return; }
+    if(d.kind==='article'){ if(typeof d.idx==='number') S.article.idx=d.idx;
+      if(typeof d.section==='number'){ A.sectionIndex=d.section; }
       if(S.scene!=='article' && d.cast!==false) S.scene='article';
       if(typeof d.cast==='boolean'){ S.article.cast=d.cast; if(d.cast) S.scene='article'; }
-      render(); }
-    if(d.kind==='cast'){ S.cast.text=d.text||''; S.cast.active=!!d.active; S.scene=d.active?'cast':'standby'; render(); }
+      render(); if(S.scene==='article') afterLayout(); }
     if(d.kind==='style'){ var sc=d.style&&d.style.scene||'article'; S.styles[sc]=Object.assign(S.styles[sc]||{},d.style||{}); save(); _ackPending=true; applySceneStyle(S.scene); render(); }
   };
 
   // ── 启动 ──
   render();
-  // 演示深链：?scene=standby|music|article|cast&blank=1
-  var m=/[?&]scene=(standby|music|article|cast)/.exec(location.search);
+  // 演示深链：?scene=standby|music|article&blank=1
+  var m=/[?&]scene=(standby|music|article)/.exec(location.search);
   if(m){ S.scene=m[1]; }
   if(/[?&]blank=1/.test(location.search)) S.standby.mode='blank';
   render();

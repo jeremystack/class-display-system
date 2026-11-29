@@ -275,6 +275,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
 .srcbadge{flex:none;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
 .srcbadge.api{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .srcbadge.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.srcbadge.lock{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
 .libempty{padding:34px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
 .libempty b{display:block;color:var(--text);font-size:14px;margin-bottom:6px}
 /* 曲目编辑表单 */
@@ -572,8 +573,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       <span>曲目 <span class="k" id="libSongN">0</span></span>
       <span>歌词就绪 <span class="k" id="libLyN">0</span></span>
       <span class="dotsep"></span>
+      <span>共享曲库 · 我的 <span class="k" id="libMineN">0</span> · 机构 <span class="k" id="libOrgN">0</span></span>
+      <span class="dotsep"></span>
       <span id="libSyncAt">从未同步</span>
-      <span class="wide-only" style="margin-left:auto">接口数据只当素材：可改词、补打点、删曲</span>
+      <span class="wide-only" style="margin-left:auto">同步只补空字段 · 本机改过的不覆盖</span>
     </div>
     <div class="libbody" id="libBody"></div>
     <div class="sheetfoot">
@@ -1513,10 +1516,41 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   // 手动维护的条目与接口条目并列在一张表里，用 src 区分。
   // 注意：删掉接口条目后，下次同步还会拉回来 —— 长期下架要在接口侧处理。
   var LIB_SRC='all', libQuery='';
+  // 原型里的"当前登录账号"。真实实现由 JWT 决定；曲库是全机构共享一份，条目按用户归属。
+  var ME={id:'u_demo', name:'我'};
+  // 同步用的"接口返回"。其中 n001 故意与本地不一致（歌名不同、多带一份 LRC），
+  // 用来验证「本机改过的东西不被覆盖」这条规则。
   var API_POOL=[{id:'x003',book:'xmas',num:'003',t:'小伯利恒',dur:196000},
                 {id:'t005',book:'trad',num:'005',t:'主活着',dur:283000},
-                {id:'c004',book:'child',num:'004',t:'这是天父世界',dur:151000}];
+                {id:'c004',book:'child',num:'004',t:'这是天父世界',dur:151000},
+                {id:'n001',t:'我爱我的祖国（2026 修订版）',dur:250000,
+                 lrc:'[00:06.00]我爱我的祖国\n[00:12.50]无论走到哪里'}];
   function libFind(id){ for(var i=0;i<SONGS.length;i++) if(SONGS[i].id===id) return SONGS[i]; return null; }
+  // ── 同步合并：接口是「素材源」，本系统是「主」 ──
+  // ① 曲库没有的 id → 新增；
+  // ② 已有的 id → **只补空字段**，本机任何非空值一律不覆盖、不回退；
+  // ③ 歌名 / 分类 / 歌词（含打点）属于本机可编辑字段，同步**永不改写**。
+  //    所以"二次编辑过的曲目"在同步后保持原样——点「⟳ 同步接口」不会把老师的活干掉。
+  var MERGE_FIELDS=['num','year','dur','musicUrl','banZouUrl','gepuUrl','lrc'];
+  function mergeApiSong(p){
+    var s=libFind(p.id);
+    if(!s){
+      var o={}; for(var k in p) o[k]=p[k];
+      o.src='api'; o.owner='机构'; o.updatedAt=Date.now();
+      SONGS.push(o);
+      return {added:1, filled:0, kept:0};
+    }
+    var filled=0, kept=0;
+    MERGE_FIELDS.forEach(function(k){
+      var rv=p[k];
+      if(rv===undefined || rv===null || rv==='') return;
+      var hasLocal=(s[k]!==undefined && s[k]!==null && s[k]!=='');
+      if(hasLocal){ kept++; }                 // 本机有值 → 保留
+      else { s[k]=rv; filled++; }
+    });
+    if(filled) s.updatedAt=Date.now();
+    return {added:0, filled:filled, kept:kept};
+  }
   // 标准 LRC → [{t,at}]（支持一行多时间码；纯文字行无时间码的忽略）
   function parseLrc(txt){
     var out=[];
@@ -1552,10 +1586,12 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       var inList=S.music.items.some(function(it){ return it.sid===s.id; });
       var lc=lyStat(s), lp=labelParts(s);
       var ly = lc.n ? ('歌词 '+lc.n+' 句·'+lc.from) : '无歌词';
-      return '<div class="librow">'
-        +'<span class="srcbadge '+(s.src==='api'?'api':'manual')+'">'+(s.src==='api'?'接口':'手动')+'</span>'
+      return '<div class="librow" data-lib="'+esc(s.id)+'">'
+        +'<span class="srcbadge '+(s.src==='api'?'api':'manual')+'" title="'+(s.src==='api'?'来自第三方接口':'由 '+esc(s.owner||ME.name)+' 手动添加，归属本人')+'">'+(s.src==='api'?'接口':'手动')+'</span>'
+        +(s.edited?'<span class="srcbadge lock" title="本机改过：同步只补空字段，不会覆盖你的修改">已改</span>':'')
         +'<span class="nm">'+(lp.abbr?'<span class="abbr">'+esc(lp.abbr)+'</span>':'')+esc(lp.rest)+'</span>'
-        +'<span class="meta">'+esc(bookOf(s.book).name)+' · '+esc(fmt(s.dur||0))+' · '+ly+'</span>'
+        +'<span class="meta">'+esc(bookOf(s.book).name)+' · '+esc(fmt(s.dur||0))+' · '+ly
+          +(s.src==='manual'?' · '+esc(s.owner||ME.name):'')+'</span>'
         +'<span class="acts">'
           +'<button data-libop="add" data-id="'+esc(s.id)+'" class="'+(inList?'on':'')+'" title="'+(inList?'已在预选，点它移除':'加入今日预选')+'">'+(inList?'−':'＋')+'</button>'
           +'<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
@@ -1566,7 +1602,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('libCatN').textContent = SONGBOOKS.length-1+' 类';
     $('libSongN').textContent = SONGS.length+' 首';
     $('libLyN').textContent = SONGS.filter(function(s){ return lyStat(s).n>0; }).length+' 首';
-    $('libFoot').textContent = '当前显示 '+list.length+' 首 · 曲库共 '+SONGS.length+' 首';
+    $('libMineN').textContent = SONGS.filter(function(s){ return s.src!=='api'; }).length+' 首';
+    $('libOrgN').textContent = SONGS.filter(function(s){ return s.src==='api'; }).length+' 首';
+    $('libFoot').textContent = '当前显示 '+list.length+' 首 · 曲库共 '+SONGS.length+' 首'
+      +' · 本机改过 '+SONGS.filter(function(s){ return s.edited; }).length+' 首';
     $('libSyncAt').textContent = S.libSyncedAt ? ('上次同步 '+S.libSyncedAt) : '从未同步（现为原型内置示例数据）';
     [].slice.call($('libSeg').children).forEach(function(b){
       b.setAttribute('aria-pressed', b.getAttribute('data-libsrc')===LIB_SRC);
@@ -1580,21 +1619,21 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var btn=$('libSync'); if(btn.disabled) return;
     var old='⟳ 同步接口'; btn.disabled=true; btn.textContent='同步中…';
     setTimeout(function(){
-      var added=[];
+      var added=0, keptSongs=0, filled=0;
       API_POOL.forEach(function(p){
-        if(libFind(p.id)) return;
-        var o={}; for(var k in p) o[k]=p[k];
-        o.src='api'; delete o.lrc;
-        SONGS.push(o); added.push(o.t);
+        var r=mergeApiSong(p);
+        added+=r.added; filled+=r.filled;
+        if(!r.added && r.kept>0) keptSongs++;
       });
       var d=new Date();
       S.libSyncedAt=(d.getMonth()+1)+'-'+d.getDate()+' '
         +String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
       LS.setItem('cds.v1128.libsync', S.libSyncedAt);
       saveAll(); btn.disabled=false; btn.textContent=old; renderLib();
-      toast(added.length
-        ? ('接口同步完成：新增 '+added.length+' 首（'+added.slice(0,2).join('、')+(added.length>2?'…':'')+'）')
-        : '接口同步完成：没有新曲目，已是最新');
+      var msg='接口同步完成：'+(added?('新增 '+added+' 首'):'无新曲目');
+      if(filled) msg+=' · 补空字段 '+filled+' 处';
+      if(keptSongs) msg+=' · 本机改过的 '+keptSongs+' 首已保留、未覆盖';
+      toast(msg);
     }, 900);
   }
   // ── 单曲编辑（新增 / 修改共用） ──
@@ -1628,7 +1667,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var t=$('seTitleIn').value.trim();
     if(!t){ toast('歌名不能为空', true); $('seTitleIn').focus(); return; }
     var s=seEditId?libFind(seEditId):null, isNew=!s;
-    if(!s){ s={id:'m'+Date.now().toString(36), src:'manual'}; SONGS.push(s); }
+    if(!s){ s={id:'m'+Date.now().toString(36), src:'manual', owner:ME.name}; SONGS.push(s); }
+    // 接口条目被本机改过 → 打标：同步时只补空字段，绝不覆盖（见 mergeApiSong）
+    if(!isNew && s.src==='api') s.edited=true;
+    s.lastEditBy=ME.name; s.updatedAt=Date.now();
     s.t=t; s.book=$('seBook').value||'local'; s.num=$('seNum').value.trim();
     s.dur=parseDur($('seDur').value)||240000;
     s.musicUrl=$('seUrl').value.trim(); s.banZouUrl=$('seBz').value.trim(); s.gepuUrl=$('seGepu').value.trim();
@@ -1831,8 +1873,29 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   },250);
 
   // ── 显示端回执 ──
+  // 投屏端是**无状态页面**：它自己什么都不存，刷新/重连时发 hello，
+  // 由这里按「控制码绑定关系」把当前画面整份重放一遍。
+  function sendSnapshot(reason){
+    send({kind:'theme', theme:S.theme});
+    sendStandby(true);
+    send({kind:'scene', scene:S.scene});
+    if(S.scene==='music' || S.onScreen.kind==='music') sendMusic();
+    if(S.article.cast || S.scene==='article') sendArticle();
+    if(S.cast.active) sendCast();
+    if(reason) toast(reason);
+  }
   if(BC) BC.onmessage=function(ev){
     var d=ev.data||{};
+    if(d.kind==='hello'){
+      // 投屏端刚刷新 / 刚接管：把当前状态整份回放，屏端不需要记得任何东西
+      if(d.deviceId){
+        var hit=null;
+        S.devices.forEach(function(x){ if(x.id===d.deviceId) hit=x; });
+        if(hit){ hit.ts=Date.now(); } else S.devices.push({id:d.deviceId, label:'教室屏幕 '+String(d.deviceId).slice(-2), ts:Date.now()});
+        saveAll(); renderStatus(); renderDevRows();
+      }
+      sendSnapshot();
+    }
     if(d.kind==='ackBound' && d.deviceId){
       var hit=null;
       S.devices.forEach(function(x){ if(x.id===d.deviceId) hit=x; });

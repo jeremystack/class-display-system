@@ -236,7 +236,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
     3:[['1','此后，约伯开口咒诅自己的生日。'],['2','说：愿我生的那日和说怀了男胎的那夜都灭没。'],['3','愿那日变为黑暗；愿神不从上面寻找它。']]
   };
 
-  function load(k,d){ try{ var v=LS.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+  // 注：这里刻意没有 load()/本地快照恢复——投屏端无状态，内容一律由控制台重放（见 hello()）
 
   // 原型经文样例：仅诗篇 23 / 约伯记 3 为真实文本，其余按章号生成占位节
   function chapSections(book, ch){
@@ -249,7 +249,9 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
   }
 
   var S = {
-    theme: LS.getItem('cds.v1128.theme') || 'night',
+    // V2.3：投屏端是**无状态页面** —— 主题、场景、曲目、经文、进度、字号全部不落盘，
+    // 一律由控制台按「控制码 ↔ 屏幕」的绑定关系下发；本机只存 deviceId 与"已接管"标记。
+    theme: 'night',
     scene: 'standby',
     standby: { mode:'theme', bg:{kind:'image', src:'', fit:'cover'} },
     music: { idx:0, playing:false, pos:0, dur:245000, title:'', label:'', fs:24, lyrics:LYRICS, at:0,
@@ -257,34 +259,14 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
     article: { active:false, idx:0, sec:0, title:'', sections:[], cpl:14, fs:72, lh:1.75 },
     cast: { active:false, text:'', fs:72, lh:1 }
   };
-
-  // 从控制端落盘的快照恢复（独立打开 display.html 也能看到最近状态）
-  (function restore(){
-    try{
-      var sb=load('cds.v1128.standby',null);
-      if(sb && sb.items && sb.items.length){ var it=sb.items[sb.sel]||sb.items[0];
-        S.standby={mode:(it.kind==='black'?'blank':'theme'), bg:{kind:it.kind,src:it.src||'',fit:it.fit||'cover'}}; }
-      var mu=load('cds.v1128.music',null);
-      if(mu){ S.music.idx=mu.idx||0; S.music.pos=mu.pos||0; S.music.items=mu.items||[]; S.music.title=((mu.items||[])[mu.idx]||{}).t||'';
-        S.music.dur=((mu.items||[])[mu.idx]||{}).dur||245000; S.music.fs=mu.fs||24; }
-      if(!S.music.ly) S.music.ly=seedLy(S.music.dur);
-      var ar=load('cds.v1128.article',null);
-      if(ar){
-        S.article.idx=ar.idx||0; S.article.sec=ar.sec||0; S.article.cpl=ar.cpl||14; S.article.fs=ar.fs||72; S.article.lh=ar.lh||1.75;
-        var items=ar.items||[{t:'诗篇 23 章',ch:23}]; var it2=items[S.article.idx]||items[0];
-        var ch=it2.ch||23;
-        S.article.sections=chapSections(it2.v||'诗篇', ch);
-        S.article.title=it2.t||'';
-      }
-      var ca=load('cds.v1128.cast',null);
-      if(ca){ S.cast.text=ca.text||''; S.cast.fs=ca.fs||72; S.cast.lh=ca.lh||1; }
-    }catch(e){}
-  })();
+  // 只做"没收到指令时也别崩"的兜底：等宽歌词用于首帧占位，收到 music 指令即被真实歌词替换。
+  // 注意这里**没有**从 localStorage 恢复控制台快照——那是控制台的事，屏端无权自己拿出来显示。
+  S.music.ly=seedLy(S.music.dur);
 
   function setTheme(t){
     S.theme = (t==='day'?'day':'night');
     document.body.className = S.theme;
-    try{ LS.setItem('cds.v1128.theme', S.theme); }catch(e){}
+    // 不落盘：主题也是控制台下发的场景样式，屏端不留记忆
   }
   setTheme(S.theme);
 
@@ -315,6 +297,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
     try{ LS.setItem('cds.bound','1'); }catch(e){}
     showContent();
     post({kind:'ackBound', deviceId:deviceId(), label:'教室屏幕'});
+    hello();                                   // 刚接管：向控制台要当前画面（屏端不留旧状态）
     sys('已接管', false, 1600);
   }
   $('go').addEventListener('click', confirmCode);
@@ -337,6 +320,18 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
   }
 
   function post(msg){ try{ if(BC) BC.postMessage(msg); }catch(e){} }
+
+  // ── 无状态握手（V2.3）──
+  // 屏端不保存任何内容状态：刷新 / 重新接管 / 切换控制端之后，只发一个 hello，
+  // 由控制台按绑定关系把「主题 + 场景 + 当前内容」整份重放过来。
+  var gotSnapshot=false;
+  function hello(){
+    gotSnapshot=false;
+    post({kind:'hello', deviceId:deviceId()});
+    setTimeout(function(){
+      if(!gotSnapshot) sys('未收到控制台的画面：投屏端不保存内容，请确认控制台在线', true, 3200);
+    }, 1600);
+  }
 
   // ── 渲染 ──
   function render(){
@@ -500,6 +495,8 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
   // ── 消息 ──
   function handle(d){
     if(!d || !d.kind) return;
+    if(d.kind==='theme' || d.kind==='standby' || d.kind==='scene' || d.kind==='music'
+       || d.kind==='article' || d.kind==='cast' || d.kind==='style') gotSnapshot=true;
     if(d.kind==='theme'){ setTheme(d.theme); if(S.scene==='standby') render(); return; }
     if(d.kind==='standby' && S.scene==='music' && S.music.stage==='bg'){
       // 切歌时控制端先发待机背景：音乐场景的 bg 态跟着换背景
@@ -712,7 +709,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
     if(/[?&]blank=1/.test(location.search)){ S.standby={mode:'blank',bg:{kind:'black'}}; }
     if(/[?&]theme=day/.test(location.search)) setTheme('day');
     if(/[?&]theme=night/.test(location.search)) setTheme('night');
-    if(LS.getItem('cds.bound')!==null) render();
+    if(LS.getItem('cds.bound')!==null){ showContent(); hello(); }
     else inputs[0].focus();
   })();
 })();
