@@ -544,7 +544,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     <div class="sheetfoot">
       <span>＋ 加入音乐预选 · − 已在预选中，点它移除</span>
       <span>名称前为歌曲本缩写，例：【新】001.我爱我的祖国</span>
-      <button class="smallbtn" data-libopen="1" style="margin-left:auto">曲库 / 数据源 →</button>
+      <button class="smallbtn admin-only" id="addLibLink" data-libopen="1" style="margin-left:auto">曲库管理 →</button>
     </div>
     <div class="designnote">
       <b>移动端添加歌词（设计方案，本文件已按此实现）</b>
@@ -613,7 +613,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     </div>
     <div class="libbody" id="libBody"></div>
     <div class="sheetfoot">
-      <span id="libFootHint">＋ 加入今日预选</span>
+      <span id="libFootHint">曲目管理</span>
       <span style="margin-left:auto" id="libFoot">共 0 首</span>
     </div>
   </div>
@@ -1200,7 +1200,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       +'<div class="readbar">'
         +'<span class="stepper"><span class="lab">字号</span><button data-mfs="-2" title="减小歌词字号">A−</button><span class="val" id="vMfs">'+S.music.fs+'px</span><button data-mfs="2" title="增大歌词字号">A＋</button></span>'
         +'<button class="smallbtn" data-medit="1" title="切换打点/编辑模式">'+(S.music.edit?'✓ 退出打点编辑':'✎ 打点 / 编辑歌词')+'</button>'
-        +'<button class="smallbtn" data-libopen="1" title="曲库 / 数据源：接口同步或手动增删改">🗂 曲库</button>'
+        +(IS_ADMIN?'<button class="smallbtn" data-libopen="1" title="曲库管理：接口同步 / 新增 / 编辑 / 删除">🗂 曲库</button>':'')
         +'<span class="tips">一个控件同时定两端：控制端 '+S.music.fs+'px，投屏按屏宽 0.92 自适应后再叠本档</span>'
       +'</div>'
       +(S.music.edit?editBox:'<div class="lyricbox" id="lyricBox" style="font-size:'+S.music.fs+'px">'+lines+'</div>')
@@ -1671,21 +1671,19 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         || (bookOf(s.book).name||'').indexOf(q)>=0;
     });
     $('libBody').innerHTML = list.map(function(s){
-      var inList=S.music.items.some(function(it){ return it.sid===s.id; });
+      // 曲库＝「曲目管理」：只做增删改，不掺预选状态。
+      // 选歌进预选是「＋ 添加曲目 → 添加歌词」那条业务，两件事不混在一个弹窗里。
       var lc=lyStat(s), lp=labelParts(s);
       var ly = lc.n ? ('歌词 '+lc.n+' 句·'+lc.from) : '无歌词';
       return '<div class="librow" data-lib="'+esc(s.id)+'">'
-        +'<span class="srcbadge '+(s.src==='api'?'api':'manual')+'" title="'+(s.src==='api'?'来自第三方接口':'由 '+esc(s.owner||ME.name)+' 手动添加，归属本人')+'">'+(s.src==='api'?'接口':'手动')+'</span>'
+        +'<span class="srcbadge '+(s.src==='api'?'api':'manual')+'" title="'+(s.src==='api'?'来自第三方接口':'由 '+esc(s.owner||ME.name)+' 手动添加')+'">'+(s.src==='api'?'接口':'手动')+'</span>'
         +(s.edited?'<span class="srcbadge lock" title="本机改过：同步只补空字段，不会覆盖你的修改">已改</span>':'')
         +'<span class="nm">'+(lp.abbr?'<span class="abbr">'+esc(lp.abbr)+'</span>':'')+esc(lp.rest)+'</span>'
         +'<span class="meta">'+esc(bookOf(s.book).name)+' · '+esc(fmt(s.dur||0))+' · '+ly
           +(s.src==='manual'?' · '+esc(s.owner||ME.name):'')+'</span>'
         +'<span class="acts">'
-          +'<button data-libop="add" data-id="'+esc(s.id)+'" class="'+(inList?'on':'')+'" title="'+(inList?'已在预选，点它移除':'加入今日预选')+'">'+(inList?'−':'＋')+'</button>'
-          +(IS_ADMIN
-            ? '<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
-             +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
-            : '')
+          +'<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
+          +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
         +'</span></div>';
     }).join('') || ('<div class="libempty"><b>'+(libQuery?'没有匹配的曲目':'这一类还是空的')+'</b>'
         +(libQuery?'换个关键词试试，或点右上「＋ 手动添加」':'接口条目点右上「⟳ 同步接口」拉取；自建曲目点「＋ 手动添加」')+'</div>');
@@ -1699,11 +1697,11 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       + (IS_ADMIN?'':' · 只读：曲库由管理员维护');
     $('libSyncAt').textContent = S.libSyncedAt ? ('上次同步 '+S.libSyncedAt) : '从未同步（现为原型内置示例数据）';
     var hint=$('libHint');
-    if(hint) hint.textContent = IS_ADMIN ? '同步只补空字段 · 本机改过的不覆盖' : '曲库由管理员维护 · 你只能加入今日预选';
+    if(hint) hint.textContent = IS_ADMIN ? '同步只补空字段 · 本机改过的不覆盖' : '曲库由管理员维护';
     var fh=$('libFootHint');
     if(fh) fh.textContent = IS_ADMIN
-      ? '＋ 加入今日预选 · ✎ 编辑（歌名 / 分类 / 音频 / 歌词） · 🗑 从曲库删除'
-      : '＋ 加入今日预选（曲库维护是管理员的事）';
+      ? '✎ 编辑（歌名 / 分类 / 音频 / 歌词） · 🗑 从曲库删除 · ⟳ 同步接口'
+      : '只读';
     [].slice.call($('libSeg').children).forEach(function(b){
       b.setAttribute('aria-pressed', b.getAttribute('data-libsrc')===LIB_SRC);
     });
@@ -1808,24 +1806,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   }
   $('libBody').addEventListener('click', function(e){
     var b=e.target.closest('[data-libop]'); if(!b) return;
-    var op=b.getAttribute('data-libop'), id=b.getAttribute('data-id'), s=libFind(id); if(!s) return;
-    if(op==='edit' || op==='del'){
-      if(!IS_ADMIN){ toast('曲库由管理员维护，当前账号只能选用', true); return; }
-      if(op==='edit'){ openSongEdit(id); return; }
-      delSong(id); return;
-    }
-    if(op==='add'){
-      var at=S.music.items.findIndex(function(it){ return it.sid===id; });
-      if(at>=0){
-        S.music.items.splice(at,1);
-        if(S.music.idx>=S.music.items.length) S.music.idx=Math.max(0,S.music.items.length-1);
-        toast('已从预选移除「'+s.t+'」');
-      } else {
-        S.music.items.push({sid:s.id, t:s.t, m:fmt(s.dur), dur:s.dur, book:s.book, num:s.num});
-        toast('已加入今日预选末尾：'+songLabel(s));
-      }
-      saveAll(); renderLib(); renderPick(); render(); return;
-    }
+    var op=b.getAttribute('data-libop'), id=b.getAttribute('data-id');
+    if(!IS_ADMIN){ toast('曲库由管理员维护', true); return; }
+    if(op==='edit'){ openSongEdit(id); return; }
+    if(op==='del'){ delSong(id); return; }
   });
   $('libSearch').addEventListener('input', function(){ libQuery=this.value.trim(); renderLib(); });
   $('libSeg').addEventListener('click', function(e){
@@ -1953,7 +1937,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('acctModal').hidden=false; renderAcct();
   });
   $('acctBtn').hidden = !IS_ADMIN;
-  if(!IS_ADMIN){ $('libSync').hidden=true; $('libAdd').hidden=true; }
+  if(!IS_ADMIN){ $('libSync').hidden=true; $('libAdd').hidden=true; $('addLibLink').hidden=true; }
 
   // ── 通用二次确认：危险操作统一走这里（原型不用原生 confirm，样式与暗色主题一致）──
   var cfState=null;
@@ -1971,9 +1955,10 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     cfState=null; $('confirmModal').hidden=true;
     if(fn) fn();
   });
-  // 曲库入口（音乐阅读条、添加歌词底部）
+  // 曲库入口（音乐阅读条、添加歌词底部）——管理业务，仅管理员
   document.addEventListener('click', function(e){
     if(!e.target.closest('[data-libopen]')) return;
+    if(!IS_ADMIN){ toast('曲库由管理员维护', true); return; }
     $('addModal').hidden=true; $('verseModal').hidden=true;   // 不叠三层蒙版
     openLib();
   });
