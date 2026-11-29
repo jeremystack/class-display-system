@@ -343,9 +343,15 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     box-shadow:0 -8px 24px rgba(0,0,0,.28)}
   .tabs .seg{flex:1;min-width:0;gap:4px}
   .tabs .seg button{flex:1;min-width:0;padding:6px 3px;font-size:13px;min-height:40px}
-  .tabs #pickToggleMobile{flex:none;min-height:40px;padding:0 13px;font-size:13px;
-    border:1px solid var(--border);border-radius:10px;background:var(--raised2);color:var(--text)}
-  .tabs #pickToggleMobile:active{background:color-mix(in srgb,var(--brand) 18%,transparent)}
+  /* 预选入口：不做成第二个"胶囊按钮"，而是与四个场景同高同字、无边框，
+     靠左侧一条细分隔线表示"这是另一件事"，开着时用品牌色标出来 */
+  .tabs #pickToggleMobile{flex:none;display:flex;align-items:center;justify-content:center;
+    min-height:40px;padding:0 14px;border:none;border-radius:9px;
+    background:transparent;color:var(--text);font-size:13px;line-height:1;position:relative}
+  .tabs #pickToggleMobile::before{content:'';position:absolute;left:-5px;top:10px;bottom:10px;
+    width:1px;background:var(--border)}
+  .tabs #pickToggleMobile[aria-pressed="true"]{background:color-mix(in srgb,var(--brand) 15%,transparent);color:var(--brand)}
+  .tabs #pickToggleMobile:active{background:color-mix(in srgb,var(--brand) 22%,transparent)}
   .main{padding-bottom:68px}
   /* 预选列表：底部蒙版浮层 */
   .pick{position:fixed;left:0;right:0;bottom:58px;top:auto;width:auto;max-height:70vh;z-index:40;
@@ -1092,8 +1098,14 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     $('mCount').textContent=S.music.items.length+' 条';
     $('aCount').textContent=S.article.items.length+' 条';
   }
-  function openPick(){ document.querySelector('.pick').classList.add('open'); $('pickMask').classList.add('show'); }
-  function closePick(){ document.querySelector('.pick').classList.remove('open'); $('pickMask').classList.remove('show'); }
+  function openPick(){
+    document.querySelector('.pick').classList.add('open'); $('pickMask').classList.add('show');
+    var t=$('pickToggleMobile'); if(t) t.setAttribute('aria-pressed','true');
+  }
+  function closePick(){
+    document.querySelector('.pick').classList.remove('open'); $('pickMask').classList.remove('show');
+    var t=$('pickToggleMobile'); if(t) t.setAttribute('aria-pressed','false');
+  }
   $('pickCloseMobile').addEventListener('click', closePick);
   $('pickMask').addEventListener('click', closePick);
   $('pickSearchBtn').addEventListener('click', function(){
@@ -2328,7 +2340,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   // 移动端：预选入口
   (function(){
     var btn=document.createElement('button');
-    btn.className='iconbtn only-mobile'; btn.id='pickToggleMobile'; btn.textContent='预选';
+    btn.className='only-mobile'; btn.id='pickToggleMobile'; btn.textContent='预选';
+    btn.setAttribute('aria-pressed','false');   // 浮层开着时高亮，和四个场景的选中态同一套语言
     var nav=document.querySelector('.tabs');
     nav.insertBefore(btn, nav.querySelector('.hint'));
     btn.addEventListener('click', function(){ openPick(); });
