@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 控制台原型 V2.3.2（PC / 移动自适应）</title>
+<title>CDS 控制台原型 V2.3.5（PC / 移动自适应）</title>
 <style>
 :root{
   --surface:#0f1115; --raised:#171a21; --raised2:#12151c; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2;
@@ -96,7 +96,6 @@ ol.items li .mv button{min-height:22px;padding:0 5px;font-size:11px;background:t
 
 /* 预选列表：不再提供「收起」按钮 —— 收起后左栏会空出一条 48px 的空白槽，
    既不美观也没有信息量；列表该常驻就常驻。移动端由底部「预选」按钮开合蒙版。 */
-.pick .searchrail{display:none;position:absolute;right:-1px;top:50%;transform:translateY(-50%)}
 /* PC：列表右边框上的搜索图标（未收起时也在边上） */
 .pick .bordersearch{position:absolute;right:-14px;top:20px;z-index:5;width:28px;height:28px;border-radius:50%;
   background:var(--raised);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px}
@@ -276,7 +275,6 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
 .librow .acts{display:flex;gap:4px;flex:none;opacity:.6}
 .librow:hover .acts{opacity:1}
 .librow .acts button{min-height:26px;min-width:28px;padding:0 7px;font-size:12px;border-radius:7px}
-.librow .acts button.on{background:color-mix(in srgb,var(--brand) 16%,transparent);border-color:color-mix(in srgb,var(--brand) 45%,var(--border));color:var(--accent)}
 .srcbadge{flex:none;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
 .srcbadge.api{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .srcbadge.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -715,6 +713,16 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var sess=null; try{ sess=sessionStorage.getItem('cds.v1128.user.tmp'); }catch(e){}
     if(USER && USER.exp && Date.now()>USER.exp) USER=null;   // 7 天到期
     if(USER && !USER.exp && !sess) USER=null;                // 没勾记住我，且本次浏览器会话已结束
+    // 停用检查：管理员把账号停用后，已登录的会话也要失效（不是"下次登录才管用"）
+    if(USER){
+      var accs=null;
+      try{ accs=JSON.parse(LS.getItem('cds.v1128.accounts')||'null'); }catch(e){ accs=null; }
+      if(accs && accs.length){
+        var me=null;
+        accs.forEach(function(x){ if(x.id===USER.id) me=x; });
+        if(me && me.disabled) USER=null;
+      }
+    }
     if(!USER){ try{ LS.removeItem('cds.v1128.user'); }catch(e){} }
   })();
   if(!USER){ location.replace('login.html?next=console'); return; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 单屏模式原型 V2.3.2（显控一体）</title>
+<title>CDS 单屏模式原型 V2.3.5（显控一体）</title>
 <style>
 :root{
   /* 每个场景一套样式（V2.1 样式分域示意） */
@@ -147,6 +147,15 @@ body{font-family:var(--ui)}
     var sess=null; try{ sess=sessionStorage.getItem('cds.v1128.user.tmp'); }catch(e){}
     if(USER && USER.exp && Date.now()>USER.exp) USER=null;
     if(USER && !USER.exp && !sess) USER=null;
+    if(USER){
+      var accs=null;
+      try{ accs=JSON.parse(LS.getItem('cds.v1128.accounts')||'null'); }catch(e){ accs=null; }
+      if(accs && accs.length){
+        var me=null;
+        accs.forEach(function(x){ if(x.id===USER.id) me=x; });
+        if(me && me.disabled) USER=null;      // 被停用 → 立即失效，与"下次登录才管用"无关
+      }
+    }
     if(!USER){ try{ LS.removeItem('cds.v1128.user'); }catch(e){} }
   })();
   if(!USER){ location.replace('login.html?next=screen'); return; }
