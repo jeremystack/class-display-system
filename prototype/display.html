@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 显示端原型 V2.3.5（无状态 · 输码 / 待机 / 内容）</title>
+<title>CDS 显示端原型 V2.3.6（无状态 · 输码 / 待机 / 内容）</title>
 <style>
 :root{
   --bg:#000; --fg:#e8ecf2; --muted:#a9b3c2; --accent:#8ab4f8; --surface:#101318;
@@ -256,7 +256,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
     standby: { mode:'theme', bg:{kind:'image', src:'', fit:'cover'} },
     music: { idx:0, playing:false, pos:0, dur:245000, title:'', label:'', fs:24, lyrics:LYRICS, at:0,
              ly:null, stage:'bg', lastStage:'', bg:null },
-    article: { active:false, idx:0, sec:0, title:'', sections:[], cpl:14, fs:72, lh:1.75 },
+    article: { active:false, idx:0, sec:0, fromLine:0, title:'', sections:[], cpl:14, fs:72, lh:1.75 },
     cast: { active:false, text:'', fs:72, lh:1 }
   };
   // 只做"没收到指令时也别崩"的兜底：等宽歌词用于首帧占位，收到 music 指令即被真实歌词替换。
@@ -458,23 +458,75 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       +'<div class="body" id="artBody" style="font-size:'+a.fs+'px;line-height:'+a.lh+'"></div>'
       +'<div class="foot" id="artFoot"></div></div>';
     var body=$('artBody'); var availH=body.clientHeight||600;
-    var lineH=a.fs*a.lh, gap=1.1*a.fs;
+    var lineH=a.fs*a.lh, gap=1.1*a.fs, cpl=a.cpl||14;
     var secs=a.sections.length?a.sections:[{sn:'1',text:''}];
+    var per=Math.max(1, Math.floor((availH+0.5)/lineH));      // 一屏最多几行
     var start=Math.max(0,Math.min(secs.length-1,a.sec||0));
-    var out=[], y=0;
-    for(var i=start;i<secs.length;i++){
-      var ls=splitHang(secs[i].text, a.cpl||14);
-      var need=ls.length*lineH + (out.length?gap:0);
-      if(out.length && y+need>availH+1) break;
-      out.push({i:i, ls:ls}); y+=need;
-      if(y>availH) break;
+    var fromLine=Math.max(0, a.fromLine||0);
+
+    // ── 装屏（V2.3.6）：整节下移，某节自身超一屏才在节内切 ──
+    // 不许"填满优先"——把不足一屏的节切开填满会让屏数随实现者变（§5.3.3）。
+    var out=[], y=0, ci=start, cf=fromLine, more=null;
+    while(ci<secs.length){
+      var ls=splitHang(secs[ci].text||'', cpl);
+      var remain=ls.length-cf;
+      if(remain<=0){ ci++; cf=0; continue; }
+      var need=remain*lineH + (out.length?gap:0);
+      if(y+need<=availH+0.5){                                  // 整节装得下
+        out.push({i:ci, from:cf, to:ls.length-1}); y+=need; ci++; cf=0; continue;
+      }
+      if(out.length){ more={i:ci, from:cf}; break; }           // 装不下 → 整节换下一屏
+      var take=Math.max(1, Math.min(remain, per));             // 本节自身超一屏 → 节内切
+      out.push({i:ci, from:cf, to:cf+take-1}); y+=take*lineH;
+      more=(cf+take<ls.length) ? {i:ci, from:cf+take} : null;
+      break;
     }
+
     body.innerHTML=out.map(function(o){
-      return '<p data-sec="'+o.i+'"><span class="sn">'+esc(secs[o.i].sn)+'</span>'
-        +o.ls.map(function(l,k){ return '<span class="ln'+(k?' cont':'')+'">'+esc(l)+'</span>'; }).join('')+'</p>';
+      var seg=splitHang(secs[o.i].text||'', cpl).slice(o.from, o.to+1);
+      return '<p data-sec="'+o.i+'">'+seg.map(function(l,k){
+        // 续屏（o.from>0）首行不再重挂节号：那不是经文重新开始，正文也不许插任何字符
+        var first=(k===0 && o.from===0);
+        return '<span class="ln'+(k?' cont':'')+'">'
+          +(first?'<span class="sn">'+esc(secs[o.i].sn)+'</span>':'')+esc(l)+'</span>';
+      }).join('')+'</p>';
     }).join('');
-    var info=$('pgInfo'); if(info) info.textContent='第 '+(a.from||1)+'–'+(a.to||secs.length)+' 节 / 共 '+(a.total||secs.length)+' 节 · 本节起 '+out.length+' 节';
-    var foot=$('artFoot'); if(foot) foot.textContent='按屏容量分页 · 选中节在第一行';
+
+    var firstSec=out.length?out[0].i:start;
+    var lastOut=out.length?out[out.length-1]:{i:start, from:fromLine};
+    var contTop=(out.length>0 && out[0].from>0);                        // 本屏是某节的续屏
+    var split=(!!more && more.i===lastOut.i);                          // 本屏结束时本节还没完
+    var absFrom=(a.from||1);
+    var info=$('pgInfo');
+    if(info){
+      var total=a.total||secs.length;
+      if(contTop){
+        var L0=splitHang(secs[firstSec].text||'', cpl).length;
+        var pages=Math.max(1, Math.ceil(L0/per));
+        var pi=Math.min(pages, Math.floor(out[0].from/per)+1);
+        info.textContent='第 '+absFrom+'–'+(a.to||secs.length)+' 节 / 共 '+total+' 节 · 第 '+(absFrom+firstSec)+' 节 续 '+pi+'/'+pages;
+      } else {
+        info.textContent='第 '+absFrom+'–'+(a.to||secs.length)+' 节 / 共 '+total+' 节 · 本节起 '+out.length+' 节';
+      }
+    }
+    var foot=$('artFoot');
+    if(foot) foot.textContent=(contTop?'（续上） ':'')+'按屏容量分页 · 选中节在第一行'+(split?' · （续）':'');
+
+    // 供 articleStep 用：这一屏从哪开始、下一页从哪开始
+    a._per=per; a._cur={i:start, from:fromLine}; a._more=more;
+    postArticleMap(out, more, per, cpl, secs, absFrom);
+  }
+
+  // 上行 pageMap（协议 §4.4）：控制台靠它知道"本节还有几屏"，从而决定「下一节」是翻续屏还是跨节
+  function postArticleMap(out, more, per, cpl, secs, absFrom){
+    if(!BC || !out.length) return;
+    var a=S.article, rel=out[0].i;
+    var L=splitHang((secs[rel]||{}).text||'', cpl).length;
+    var pages=Math.max(1, Math.ceil(L/per));
+    BC.postMessage({kind:'pageMap', src:'display', unit:'section',
+      anchor:{verseSn:+((secs[rel]||{}).sn)||(rel+1), charOffset:0},
+      sectionIndex:(absFrom+rel)-1, subPage:Math.floor(out[0].from/per), subCount:pages,
+      sectionCount:(a.total||secs.length), viewLines:(out[0].to-out[0].from+1)});
   }
 
   // ── 进度推进 ──
@@ -535,6 +587,7 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       S.article.active=d.active!==false;
       S.article.idx=+d.idx||0;
       S.article.sec=+d.sec||0;
+      S.article.fromLine=0;                    // 新的绝对锚点＝从该节首行起排
       if(d.title) S.article.title=d.title;
       if(d.sections && d.sections.length) S.article.sections=d.sections;
       if(d.cpl) S.article.cpl=+d.cpl;
@@ -543,6 +596,29 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
       if(d.from) S.article.from=+d.from;
       if(d.to!==undefined) S.article.to=+d.to;
       if(d.total) S.article.total=+d.total;
+      S.scene='article';
+      render();
+      return;
+    }
+    // 翻一屏（V2.3.6）：控制台不知道屏端能装几行，所以"前进/后退"是**意图**不是页码。
+    // 屏端先在本节的续屏里翻，本节翻完才跨到相邻节——这就是投屏端的"节内续显"。
+    if(d.kind==='articleStep'){
+      var a2=S.article, secs2=a2.sections||[], per2=a2._per||1;
+      var cur=a2._cur||{i:a2.sec||0, from:a2.fromLine||0};
+      if(d.dir==='prev'){
+        if(cur.from>0){
+          a2.sec=cur.i; a2.fromLine=Math.max(0, cur.from-per2);
+        } else if(cur.i>0){
+          var L=splitHang((secs2[cur.i-1]||{}).text||'', a2.cpl||14).length;
+          a2.sec=cur.i-1; a2.fromLine=Math.floor((L-1)/per2)*per2;   // 上一节的最后一屏
+        } else { sys('已到章首', true, 1600); return; }
+      } else {
+        if(a2._more){
+          a2.sec=a2._more.i; a2.fromLine=a2._more.from;
+        } else if(cur.i+1<secs2.length){
+          a2.sec=cur.i+1; a2.fromLine=0;
+        } else { sys('已到章末', true, 1600); return; }   // 末节末屏：停住并提示，不静默
+      }
       S.scene='article';
       render();
       return;

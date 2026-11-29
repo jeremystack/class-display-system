@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 控制台原型 V2.3.5（PC / 移动自适应）</title>
+<title>CDS 控制台原型 V2.3.6（PC / 移动自适应）</title>
 <style>
 :root{
   --surface:#0f1115; --raised:#171a21; --raised2:#12151c; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2;
@@ -162,6 +162,7 @@ ol.items li .mv button{min-height:22px;padding:0 5px;font-size:11px;background:t
 
 /* 文章 */
 .arthead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.remotehint{font-size:12px;color:var(--muted);border-left:1px solid var(--border);padding-left:9px;font-variant-numeric:tabular-nums}
 .arthead b{font-size:16px}
 .arthead span{color:var(--muted);font-size:12px}
 .artbody{position:relative;flex:1;min-height:0;overflow:auto;padding:2px 2px 6px;scroll-behavior:smooth}
@@ -881,6 +882,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     ]},
     cast: load('cds.v1128.cast', null) || {active:false, draft:'', lines:6, fs:72, lh:1, text:''},
     onScreen: {kind:'standby', name:''},
+    remote: null,          // 屏端回报的 pageMap：{sectionIndex, subPage, subCount, viewLines}
     code: LS.getItem('cds.v1128.code') || newCode()
   };
   if(!S.music.idx && S.music.items.length) S.music.idx = S.music.idx || 0;
@@ -1277,6 +1279,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var R=artRange();
     stageEl().innerHTML='<div class="card">'
       +'<div class="arthead"><b>'+esc(a.t)+'</b><span>第 '+(S.article.sec+1)+' 节 / 共 '+R.n+' 节 · 投屏 '+R.from+'–'+R.to+' 节</span>'
+      +'<span class="remotehint" id="remoteHint">'+remoteHintText()+'</span>'
       +'<span class="badge '+(S.article.cast?'on':'')+'" style="margin-left:auto">'+(S.article.cast?'● 已上屏':'○ 预览中 · 未上屏')+'</span></div>'
       +'<div class="readbar">'
         +'<span class="stepper" title="m→n：投屏与控制端正文都只显示这一段；m 节仍是投屏第一行"><span class="lab">从</span>'
@@ -1336,11 +1339,23 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     var a=S.article.items[S.article.idx]||{t:'诗篇 23 章',ch:23};
     send({kind:'scene', scene:'article'});
     var R=artRange();
+    S.remote=null;                              // 绝对锚点重发：屏端会从该节首行重排，旧回报作废
     send({kind:'article', active:true, idx:S.article.idx, sec:S.article.sec-R.from+1,
       from:R.from, to:R.to, total:R.n, title:a.t, sections:R.list,
       cpl:S.article.cpl, fs:S.article.fs, lh:S.article.lh});
     S.cast.active=false;                        // 文章接管画面，板书「已上屏」到此为止
     S.onScreen={kind:'article', name:a.t};
+  }
+  // 屏端回报的"本节还有几屏"：控制台据此决定「下一节」是先翻续屏还是真的跨节
+  function remoteHintText(){
+    if(!S.article.cast) return '';
+    var r=S.remote;
+    if(!r) return '投屏：等待屏端回报…';
+    var t='投屏：第 '+(r.sectionIndex+1)+' 节';
+    if(r.subCount>1) t+=' · 续 '+(r.subPage+1)+'/'+r.subCount;
+    t+=' · 本屏 '+(r.viewLines||0)+' 行';
+    if(r.subCount>1 && r.subPage<r.subCount-1) t+=' · 还有 '+(r.subCount-1-r.subPage)+' 屏';
+    return t;
   }
 
   // ── 板书 ──
@@ -1476,10 +1491,18 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     if((b=e.target.closest('[data-st]'))){ stepArticle(b.getAttribute('data-st'), parseFloat(b.getAttribute('data-d'))); return; }
     if((b=e.target.closest('[data-a]'))){
       var a2=b.getAttribute('data-a');
-      if(a2==='prev'){ S.article.sec=Math.max(artRange().from-1,S.article.sec-1); saveAll(); renderArticle(); if(S.article.cast) sendArticle(); return; }
-      if(a2==='next'){ S.article.sec=Math.min(artRange().to-1,S.article.sec+1); saveAll(); renderArticle(); if(S.article.cast) sendArticle(); return; }
+      if(a2==='prev'){
+        // 已投屏：只发「后退」意图，翻续屏还是跨节由屏端裁决（红线 9：控制端不持页码）。
+        // 控制台的当前节靠 pageMap 回填，不自己猜——猜就会在"本节还没读完"时错跳上一节。
+        if(S.article.cast){ send({kind:'articleStep', dir:'prev'}); return; }
+        S.article.sec=Math.max(artRange().from-1,S.article.sec-1); saveAll(); renderArticle(); return;
+      }
+      if(a2==='next'){
+        if(S.article.cast){ send({kind:'articleStep', dir:'next'}); return; }
+        S.article.sec=Math.min(artRange().to-1,S.article.sec+1); saveAll(); renderArticle(); return;
+      }
       if(a2==='send'){
-        if(S.article.cast){ S.article.cast=false; send({kind:'scene',scene:'standby'}); sendStandby(true); toast('已结束投屏：屏幕回待机'); }
+        if(S.article.cast){ S.article.cast=false; S.remote=null; send({kind:'scene',scene:'standby'}); sendStandby(true); toast('已结束投屏：屏幕回待机'); }
         else { S.article.cast=true; sendArticle(); toast('已发送：投屏端从本节第一行开始分页'); }
         saveAll(); renderArticle(); renderPick(); return;
       }
@@ -2094,6 +2117,20 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
   }
   if(BC) BC.onmessage=function(ev){
     var d=ev.data||{};
+    // 屏端回报分页结果（协议 §4.4）。投屏端的"节内续显"靠它闭环：
+    // 控制台据此知道本节还剩几屏，从而决定「下一节」是翻续屏还是真的跨节。
+    if(d.kind==='pageMap' && d.src==='display'){
+      var si=+d.sectionIndex;
+      if(!isFinite(si)) return;
+      S.remote={sectionIndex:si, subPage:+d.subPage||0, subCount:+d.subCount||1, viewLines:+d.viewLines||0};
+      if(S.article.cast){
+        var R2=artRange();
+        var want=Math.max(R2.from-1, Math.min(R2.to-1, si));   // 屏端是真相，当前节跟它走
+        if(want!==S.article.sec){ S.article.sec=want; saveAll(); renderArticle(); }
+        else { var h=$('remoteHint'); if(h) h.textContent=remoteHintText(); }
+      }
+      return;
+    }
     if(d.kind==='hello'){
       // 投屏端刚刷新 / 刚接管：把当前状态整份回放，屏端不需要记得任何东西
       if(d.deviceId){
