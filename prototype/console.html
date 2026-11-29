@@ -66,8 +66,7 @@ h1,h2,h3{margin:0;font-weight:600}
 
 /* ── 主体 ── */
 .main{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14px 16px;min-height:0;overflow:hidden}
-.pick{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--raised);border:1px solid var(--border);border-radius:14px;
-  transition:width .16s ease;width:100%}
+.pick{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--raised);border:1px solid var(--border);border-radius:14px;width:100%}
 .pickhead{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
 .pickhead .ptitle{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden}
 .iconbtn{min-height:28px;padding:2px 8px;border-radius:8px;background:transparent;border:1px solid var(--border);font-size:13px;line-height:1}
@@ -89,14 +88,8 @@ ol.items li .mv button{min-height:22px;padding:0 5px;font-size:11px;background:t
 .add{width:100%;margin-top:4px;border-style:dashed;color:var(--muted);font-size:13px;min-height:32px}
 .empty{color:var(--muted);font-size:12px;padding:10px 4px}
 
-/* 收起态（PC 左侧收缩） */
-.pick.collapsed{width:48px;align-items:center}
-.pick.collapsed .pickhead{padding:10px 0;flex-direction:column}
-.pick.collapsed .pickhead .ptitle,
-.pick.collapsed .pickbody,.pick.collapsed .picksearch{display:none}
-.pick.collapsed .pickrail{display:flex}
-.pick.collapsed .bordersearch{display:none}
-.pickrail{display:none;writing-mode:vertical-rl;color:var(--muted);font-size:12px;letter-spacing:3px;margin-top:8px}
+/* 预选列表：不再提供「收起」按钮 —— 收起后左栏会空出一条 48px 的空白槽，
+   既不美观也没有信息量；列表该常驻就常驻。移动端由底部「预选」按钮开合蒙版。 */
 .pick .searchrail{display:none;position:absolute;right:-1px;top:50%;transform:translateY(-50%)}
 /* PC：列表右边框上的搜索图标（未收起时也在边上） */
 .pick .bordersearch{position:absolute;right:-14px;top:20px;z-index:5;width:28px;height:28px;border-radius:50%;
@@ -254,6 +247,45 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
 .songrow .op{min-width:30px;min-height:26px;padding:0 7px;font-size:14px;line-height:1;border-radius:7px}
 .songrow .op.on{background:color-mix(in srgb,var(--danger) 14%,transparent);border-color:color-mix(in srgb,var(--danger) 45%,var(--border));color:var(--danger)}
 .sheetfoot{padding:9px 14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* 二次确认（危险操作） */
+button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
+.cfbody{padding:16px 16px 4px;font-size:13px;line-height:1.75}
+.cfbody .sub{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.65}
+.cfbody .quote{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--raised2);
+  border:1px solid var(--border);font-size:12px;color:var(--muted);max-height:132px;overflow:auto;word-break:break-word}
+.cffoot{padding:12px 16px 16px;display:flex;gap:8px;justify-content:flex-end}
+
+/* 曲库 / 数据源 */
+.libmeta{padding:7px 14px;border-bottom:1px solid var(--border);background:var(--raised2);
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.libmeta .k{color:var(--text)}
+.libmeta .dotsep{width:1px;height:14px;background:var(--border)}
+.libbody{flex:none;height:min(58vh,440px);min-height:180px;overflow:auto;padding:6px 10px}
+.librow{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border);font-size:13px}
+.librow:hover{background:color-mix(in srgb,var(--brand) 7%,transparent);border-radius:8px}
+.librow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.librow .nm .abbr{color:var(--muted);font:11px/1.4 ui-monospace,monospace;margin-right:6px}
+.librow .meta{color:var(--muted);font-size:11px;flex:none;font-variant-numeric:tabular-nums}
+.librow .acts{display:flex;gap:4px;flex:none;opacity:.6}
+.librow:hover .acts{opacity:1}
+.librow .acts button{min-height:26px;min-width:28px;padding:0 7px;font-size:12px;border-radius:7px}
+.librow .acts button.on{background:color-mix(in srgb,var(--brand) 16%,transparent);border-color:color-mix(in srgb,var(--brand) 45%,var(--border));color:var(--accent)}
+.srcbadge{flex:none;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.srcbadge.api{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.srcbadge.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.libempty{padding:34px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
+.libempty b{display:block;color:var(--text);font-size:14px;margin-bottom:6px}
+/* 曲目编辑表单 */
+.frm{padding:12px 14px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;overflow:auto}
+.frm .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.frm .f.wide{grid-column:1 / -1}
+.frm label{font-size:12px;color:var(--muted)}
+.frm label .req{color:var(--danger)}
+.frm input,.frm select,.frm textarea{width:100%;min-height:34px}
+.frm textarea{min-height:132px;resize:vertical;font:12px/1.7 ui-monospace,Menlo,monospace}
+.frm .hintx{font-size:11px;color:var(--muted);line-height:1.6}
 .designnote{padding:12px 14px;border-top:1px solid var(--border);background:var(--raised2);font-size:12px;line-height:1.8;color:var(--muted);max-height:34vh;overflow:auto}
 .designnote b{color:var(--text)}
 .designnote ol{margin:6px 0 0 18px;padding:0}
@@ -298,10 +330,6 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   .pick{position:fixed;left:0;right:0;bottom:58px;top:auto;width:auto;max-height:70vh;z-index:40;
     border-radius:16px 16px 0 0;transform:translateY(112%);transition:transform .22s ease;box-shadow:var(--shadow)}
   .pick.open{transform:none}
-  .pick.collapsed{width:auto;align-items:stretch}
-  .pick.collapsed .pickhead{flex-direction:row;padding:10px 10px 8px}
-  .pick.collapsed .pickhead .ptitle{display:block}
-  .pick.collapsed .pickbody{display:flex}
   .pick .bordersearch{display:none}
   .pickhead{position:sticky;top:0;background:var(--raised);border-radius:16px 16px 0 0;z-index:2}
   .thumb{width:calc(50% - 5px);height:84px}
@@ -339,6 +367,14 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   .chgrid button{min-height:40px}
   .songrow{padding:0 6px}
   .songrow .op{min-height:32px;min-width:36px}
+  /* 曲库 / 数据源：窄屏收紧 */
+  .libbody{height:min(52vh,380px)}
+  .libmeta{gap:8px;font-size:11px}
+  .libmeta .wide-only{display:none}
+  .librow{gap:6px}
+  .librow .meta{font-size:10px}
+  .librow .acts button{min-height:30px;min-width:32px}
+  .frm{grid-template-columns:1fr}
   /* 添加歌词：移动端整屏 sheet + 歌曲本改横向 chips */
   .modal{padding:0;align-items:flex-end}
   .modal .sheet{width:100%;max-height:92vh;border-radius:16px 16px 0 0}
@@ -408,9 +444,9 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   <main class="main">
     <aside class="pick" id="pick">
       <div class="pickhead">
-        <button class="iconbtn" id="pickCollapse" title="收起 / 展开预选列表" aria-label="收起预选列表">«</button>
         <span class="ptitle">今日预选</span>
         <button class="iconbtn" id="pickSearchBtn" title="搜索" aria-label="搜索">🔍</button>
+        <button class="iconbtn only-mobile" id="pickCloseMobile" title="收起预选" aria-label="收起预选">收起</button>
       </div>
       <div class="picksearch" id="pickSearch" hidden><input id="pickSearchInput" placeholder="搜索曲目 / 经文" autocomplete="off"></div>
       <div class="pickbody">
@@ -425,7 +461,6 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
           <button class="add" data-add="article">＋ 添加经文</button>
         </div>
       </div>
-      <span class="pickrail">今日预选</span>
       <button class="bordersearch" id="pickBorderSearch" title="搜索预选" aria-label="搜索预选">🔍</button>
     </aside>
 
@@ -474,7 +509,8 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     </div>
     <div class="sheetfoot">
       <span>＋ 加入音乐预选 · − 已在预选中，点它移除</span>
-      <span style="margin-left:auto">名称前为歌曲本缩写，例：【新】001.我爱我的祖国</span>
+      <span>名称前为歌曲本缩写，例：【新】001.我爱我的祖国</span>
+      <button class="smallbtn" data-libopen="1" style="margin-left:auto">曲库 / 数据源 →</button>
     </div>
     <div class="designnote">
       <b>移动端添加歌词（设计方案，本文件已按此实现）</b>
@@ -512,6 +548,82 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   </div>
 </div>
 
+<!-- 曲库 / 数据源：音乐「从哪来、怎么维护」。
+     默认源＝第三方接口（分类 → 曲目列表 → 单曲详情，含 mp3 / LRC / 伴奏 / 乐谱）；
+     同时允许手动增删改，两类条目在同一条列表里按来源徽标区分。 -->
+<div class="modal" id="libModal" hidden>
+  <div class="sheet" style="width:min(900px,96vw)">
+    <div class="sheethead">
+      <b>曲库 · 数据源</b>
+      <div class="seg" id="libSeg">
+        <button data-libsrc="all" aria-pressed="true">全部</button>
+        <button data-libsrc="api" aria-pressed="false">第三方接口</button>
+        <button data-libsrc="manual" aria-pressed="false">手动维护</button>
+      </div>
+      <input id="libSearch" placeholder="搜索歌名 / 编号 / 分类" autocomplete="off" style="flex:1;min-width:140px;max-width:250px">
+      <button class="smallbtn" id="libSync" title="从第三方接口拉取分类与曲目">⟳ 同步接口</button>
+      <button class="smallbtn primary" id="libAdd" title="手动添加一首，可只填歌名">＋ 手动添加</button>
+      <button class="close smallbtn" data-close="libModal">关闭</button>
+    </div>
+    <div class="libmeta">
+      <span>接口源 <span class="k" id="libApiBase" title="真实地址由后端配置；原型用占位域名">xxx.xxx.top/ry-api</span></span>
+      <span class="dotsep"></span>
+      <span>分类 <span class="k" id="libCatN">0</span></span>
+      <span>曲目 <span class="k" id="libSongN">0</span></span>
+      <span>歌词就绪 <span class="k" id="libLyN">0</span></span>
+      <span class="dotsep"></span>
+      <span id="libSyncAt">从未同步</span>
+      <span class="wide-only" style="margin-left:auto">接口数据只当素材：可改词、补打点、删曲</span>
+    </div>
+    <div class="libbody" id="libBody"></div>
+    <div class="sheetfoot">
+      <span>＋ 加入今日预选 · ✎ 编辑（歌名 / 分类 / 音频 / 歌词） · 🗑 从曲库删除</span>
+      <span style="margin-left:auto" id="libFoot">共 0 首</span>
+    </div>
+  </div>
+</div>
+
+<!-- 单曲编辑（新增 / 修改共用一张表单） -->
+<div class="modal" id="songEditModal" hidden>
+  <div class="sheet" style="width:min(720px,96vw)">
+    <div class="sheethead">
+      <b id="seTitle">添加曲目</b>
+      <span style="color:var(--muted);font-size:12px" id="seSrcNote">手动维护 · 仅存本机</span>
+      <button class="close smallbtn" data-close="songEditModal">取消</button>
+    </div>
+    <div class="frm" id="seForm">
+      <div class="f wide"><label>歌名 <span class="req">*</span></label><input id="seTitleIn" placeholder="例：奇异恩典" autocomplete="off"></div>
+      <div class="f"><label>分类（歌曲本）</label><select id="seBook"></select></div>
+      <div class="f"><label>编号</label><input id="seNum" placeholder="001" inputmode="numeric" autocomplete="off"></div>
+      <div class="f"><label>时长 mm:ss</label><input id="seDur" placeholder="03:42" autocomplete="off"></div>
+      <div class="f"><label>音频 URL（mp3）</label><input id="seUrl" placeholder="https://…/xxx.mp3" autocomplete="off"></div>
+      <div class="f wide"><label>LRC 歌词（粘贴后自动解析成「词 + 时间码」）</label>
+        <textarea id="seLrc" placeholder="[00:12.30]宇宙广阔无垠&#10;[00:16.80]我心灵得安宁" spellcheck="false"></textarea>
+        <div class="hintx">支持标准 LRC（<code>[mm:ss.xx]词</code>）。留空则按总时长等分播种占位歌词，之后可用「打点」重排。</div>
+      </div>
+      <div class="f"><label>伴奏 URL（可选）</label><input id="seBz" placeholder="https://…/banzou.mp3" autocomplete="off"></div>
+      <div class="f"><label>乐谱 URL（可选）</label><input id="seGepu" placeholder="https://…/gepu.jpg" autocomplete="off"></div>
+    </div>
+    <div class="cffoot" style="border-top:1px solid var(--border)">
+      <button class="ghost smallbtn" id="seDel" style="margin-right:auto">🗑 从曲库删除</button>
+      <button class="ghost smallbtn" data-close="songEditModal">取消</button>
+      <button class="primary smallbtn" id="seSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用二次确认（危险操作） -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="sheet" style="width:min(430px,92vw)">
+    <div class="sheethead"><b id="cfTitle">确认</b></div>
+    <div class="cfbody" id="cfMsg"></div>
+    <div class="cffoot">
+      <button class="ghost" data-cf="no">取消</button>
+      <button class="danger" data-cf="yes" id="cfOk">删除</button>
+    </div>
+  </div>
+</div>
+
 <div id="toasts"></div>
 <script>
 (function(){
@@ -540,8 +652,11 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     3: [['1','此后，约伯开口咒诅自己的生日。'],['2','说：愿我生的那日和说怀了男胎的那夜都灭没。'],['3','愿那日变为黑暗；愿神不从上面寻找它。']]
   };
 
+  // 歌曲本＝第三方接口的分类（shijidb/list）；「手动维护」是本地自建分类，不对应接口
   var SONGBOOKS = [{id:'all',abbr:'全',name:'全部'},{id:'new',abbr:'新',name:'新赞美诗'},
-    {id:'trad',abbr:'传',name:'传统圣诗'},{id:'child',abbr:'童',name:'儿童诗歌'},{id:'xmas',abbr:'圣',name:'圣诞诗歌'}];
+    {id:'trad',abbr:'传',name:'传统圣诗'},{id:'child',abbr:'童',name:'儿童诗歌'},{id:'xmas',abbr:'圣',name:'圣诞诗歌'},
+    {id:'local',abbr:'手',name:'手动维护'}];
+  // 曲库初值＝一次「同步接口」后的结果：id 对应 sgb/{id}，LRC 来自 dmturl.lrc，音频来自 dmturl.adUrl
   var SONGS = [
     {id:'n001',book:'new',num:'001',t:'我爱我的祖国',dur:245000},
     {id:'n002',book:'new',num:'002',t:'我心灵得安宁',dur:245000},
@@ -558,10 +673,17 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     {id:'c003',book:'child',num:'003',t:'天父的花园',dur:142000},
     {id:'x001',book:'xmas',num:'001',t:'平安夜',dur:205000},
     {id:'x002',book:'xmas',num:'002',t:'普世欢腾',dur:188000}
-  ];
+  ].map(function(s){ s.src='api'; return s; });
+  // 接口示例：两首带 LRC（其余留空，打开时按总时长等分播种占位词）
+  function lrcStamp(sec){
+    var m=Math.floor(sec/60), s=sec-m*60;
+    return '['+String(m).padStart(2,'0')+':'+(s<10?'0':'')+s.toFixed(2)+']';
+  }
+  SONGS[1].lrc = LYRICS.slice(0,8).map(function(t,i){ return lrcStamp(i*24+6)+t; }).join('\n');
+  SONGS[9].lrc = LYRICS.slice(0,6).map(function(t,i){ return lrcStamp(i*32+10)+t; }).join('\n');
   function bookOf(id){ for(var i=0;i<SONGBOOKS.length;i++) if(SONGBOOKS[i].id===id) return SONGBOOKS[i]; return SONGBOOKS[0]; }
   function songById(id){ for(var i=0;i<SONGS.length;i++) if(SONGS[i].id===id) return SONGS[i]; return null; }
-  function songLabel(s){ var b=bookOf(s.book); return '【'+b.abbr+'】'+s.num+'.'+s.t; }
+  function songLabel(s){ var b=bookOf(s.book); return '【'+b.abbr+'】'+(s.num?s.num+'.':'')+s.t; }
   // 列表/标题用：拆成「书简称+编号」（不被省略号吃掉）与歌名两段
   function labelParts(it){
     if(it && it.book){
@@ -665,6 +787,13 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   };
   if(!S.music.idx && S.music.items.length) S.music.idx = S.music.idx || 0;
   if(!S.music.fs) S.music.fs = 24;
+
+  // 曲库持久化：接口同步来的条目 + 手动维护的条目，共用一份（原型用 localStorage 顶替服务端 music_items 表）
+  (function(){
+    var savedSongs = load('cds.v1128.songs', null);
+    if(savedSongs && savedSongs.length) SONGS = savedSongs; else save('cds.v1128.songs', SONGS);
+    S.libSyncedAt = LS.getItem('cds.v1128.libsync') || '';
+  })();
   // 歌词模型：每句＝{t 词, at 该句起始毫秒}；每首歌各自一套打点（lyMap，按 sid 存）
   function normLy(arr){
     return (arr||[]).map(function(o){
@@ -704,6 +833,7 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     save('cds.v1128.lymap', S.music.lyMap||{});
     save('cds.v1128.article', S.article); save('cds.v1128.cast', S.cast);
     save('cds.v1128.recent', S.recent);
+    save('cds.v1128.songs', SONGS);
   }
   function send(msg){
     try{ if(BC) BC.postMessage(msg); }catch(e){}
@@ -795,7 +925,7 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
   }
 
   // ── 预选列表 ──
-  var pickFilter='', pickCollapsed=false;
+  var pickFilter='';
   function renderPick(){
     var mq = function(t){ return !pickFilter || t.toLowerCase().indexOf(pickFilter.toLowerCase())>=0; };
     $('musicList').innerHTML = S.music.items.map(function(it,i){
@@ -816,15 +946,10 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     }).join('') || '<li class="empty" style="cursor:default">'+ (pickFilter?'没有匹配的经文':'今天还没排经文') +'</li>';
     $('mCount').textContent=S.music.items.length+' 条';
     $('aCount').textContent=S.article.items.length+' 条';
-    document.querySelector('.pick').classList.toggle('collapsed', pickCollapsed);
-    var cb=$('pickCollapse'); if(cb) cb.textContent = pickCollapsed ? '»' : '«';
   }
   function openPick(){ document.querySelector('.pick').classList.add('open'); $('pickMask').classList.add('show'); }
   function closePick(){ document.querySelector('.pick').classList.remove('open'); $('pickMask').classList.remove('show'); }
-  $('pickCollapse').addEventListener('click', function(){
-    if(window.matchMedia('(max-width:900px)').matches){ closePick(); return; }
-    pickCollapsed=!pickCollapsed; renderPick();
-  });
+  $('pickCloseMobile').addEventListener('click', closePick);
   $('pickMask').addEventListener('click', closePick);
   $('pickSearchBtn').addEventListener('click', function(){
     var s=$('pickSearch'); s.hidden=!s.hidden; if(!s.hidden) $('pickSearchInput').focus();
@@ -984,6 +1109,7 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
       +'<div class="readbar">'
         +'<span class="stepper"><span class="lab">字号</span><button data-mfs="-2" title="减小歌词字号">A−</button><span class="val" id="vMfs">'+S.music.fs+'px</span><button data-mfs="2" title="增大歌词字号">A＋</button></span>'
         +'<button class="smallbtn" data-medit="1" title="切换打点/编辑模式">'+(S.music.edit?'✓ 退出打点编辑':'✎ 打点 / 编辑歌词')+'</button>'
+        +'<button class="smallbtn" data-libopen="1" title="曲库 / 数据源：接口同步或手动增删改">🗂 曲库</button>'
         +'<span class="tips">一个控件同时定两端：控制端 '+S.music.fs+'px，投屏按屏宽 0.92 自适应后再叠本档</span>'
       +'</div>'
       +(S.music.edit?editBox:'<div class="lyricbox" id="lyricBox" style="font-size:'+S.music.fs+'px">'+lines+'</div>')
@@ -1218,8 +1344,16 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
       pushLy(); return;
     }
     if((b=e.target.closest('[data-lydel]'))){
-      var di=+b.getAttribute('data-lydel');
-      S.music.ly.splice(di,1); pushLy(); return;
+      var di=+b.getAttribute('data-lydel'), dly=S.music.ly[di]||{};
+      // 删句＝把词和时间码一起丢掉，且立即同步到投屏 → 必须二次确认
+      askConfirm({
+        title:'删除这句歌词？',
+        msg:'<div class="quote">第 '+(di+1)+' 句（'+fmtMs(dly.at)+'）<br>'+esc(dly.t||'')+'</div>'
+          +'<div class="sub">这句的词和打点时间码会一起消失；若此刻正在投屏歌词，投屏端会立刻同步。删除后只能手动加回来。</div>',
+        ok:'删除这句',
+        onOk:function(){ S.music.ly.splice(di,1); pushLy(); toast('已删除第 '+(di+1)+' 句'); }
+      });
+      return;
     }
     if((b=e.target.closest('[data-lyadd]'))){
       S.music.ly.push({t:'（新的一句）', at:Math.max(0, Math.round(S.music.pos))});
@@ -1347,8 +1481,9 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     $('songCol').innerHTML = '<div class="addhead">'+esc(head)+'</div>'
       + list.map(function(s){
       var inList=S.music.items.some(function(it){ return it.sid===s.id; });
+      var lp=labelParts(s);
       return '<div class="songrow" data-song="'+s.id+'">'
-        +'<span class="nm"><span class="abbr">'+songLabel(s).split('.')[0]+'.</span>'+esc(s.t)+'</span>'
+        +'<span class="nm">'+(lp.abbr?'<span class="abbr">'+esc(lp.abbr)+'</span>':'')+esc(lp.rest)+'</span>'
         +'<span class="dur">'+fmt(s.dur)+'</span>'
         +'<button class="op '+(inList?'on':'')+'" data-op="'+s.id+'" title="'+(inList?'从预选移除':'加入音乐预选')+'">'+(inList?'−':'＋')+'</button></div>';
     }).join('') || '<div class="empty">没有匹配的歌曲</div>';
@@ -1368,10 +1503,230 @@ ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monosp
     }
   });
   $('songSearch').addEventListener('input', function(){ addQuery=this.value.trim(); renderAddModal(); });
+
+  // ══ 曲库 / 数据源 ══════════════════════════════════════════════════════
+  // 默认源＝第三方接口（xxx.xxx.top/ry-api），三步：
+  //   1) GET /start/shijidb/list?isUpper=1      分类（对应下面「歌曲本」）
+  //   2) GET /start/zanmei/sgbList              曲目列表（无分类字段，需与 1 对照）
+  //   3) GET /start/zanmei/sgb/{id}             详情：dmturl.adUrl 音频 / dmturl.lrc 歌词
+  //                                             / dmturl.banZouUrl 伴奏 / dmturl.gepuUrl 乐谱
+  // 手动维护的条目与接口条目并列在一张表里，用 src 区分。
+  // 注意：删掉接口条目后，下次同步还会拉回来 —— 长期下架要在接口侧处理。
+  var LIB_SRC='all', libQuery='';
+  var API_POOL=[{id:'x003',book:'xmas',num:'003',t:'小伯利恒',dur:196000},
+                {id:'t005',book:'trad',num:'005',t:'主活着',dur:283000},
+                {id:'c004',book:'child',num:'004',t:'这是天父世界',dur:151000}];
+  function libFind(id){ for(var i=0;i<SONGS.length;i++) if(SONGS[i].id===id) return SONGS[i]; return null; }
+  // 标准 LRC → [{t,at}]（支持一行多时间码；纯文字行无时间码的忽略）
+  function parseLrc(txt){
+    var out=[];
+    String(txt||'').split(/\r?\n/).forEach(function(line){
+      var tags=line.match(/\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/g);
+      if(!tags) return;
+      var text=line.replace(/\[[^\]]*\]/g,'').trim();
+      if(!text) return;
+      tags.forEach(function(tg){
+        var p=tg.slice(1,-1).split(':');
+        var sec=parseInt(p[0],10)*60+parseFloat(String(p[1]).replace(':','.'));
+        if(isFinite(sec)) out.push({t:text, at:Math.max(0,Math.round(sec*1000))});
+      });
+    });
+    return out.sort(function(a,b){ return a.at-b.at; });
+  }
+  function lyStat(s){
+    var m=S.music.lyMap && S.music.lyMap[s.id];
+    if(m && m.length) return {n:m.length, from:'本机'};
+    if(s.lrc) return {n:parseLrc(s.lrc).length, from:'接口'};
+    return {n:0, from:''};
+  }
+  function renderLib(){
+    var q=libQuery.toLowerCase();
+    var list=SONGS.filter(function(s){
+      if(LIB_SRC!=='all' && (s.src||'manual')!==LIB_SRC) return false;
+      if(!q) return true;
+      return String(s.t||'').toLowerCase().indexOf(q)>=0
+        || String(s.num||'').indexOf(q)>=0
+        || (bookOf(s.book).name||'').indexOf(q)>=0;
+    });
+    $('libBody').innerHTML = list.map(function(s){
+      var inList=S.music.items.some(function(it){ return it.sid===s.id; });
+      var lc=lyStat(s), lp=labelParts(s);
+      var ly = lc.n ? ('歌词 '+lc.n+' 句·'+lc.from) : '无歌词';
+      return '<div class="librow">'
+        +'<span class="srcbadge '+(s.src==='api'?'api':'manual')+'">'+(s.src==='api'?'接口':'手动')+'</span>'
+        +'<span class="nm">'+(lp.abbr?'<span class="abbr">'+esc(lp.abbr)+'</span>':'')+esc(lp.rest)+'</span>'
+        +'<span class="meta">'+esc(bookOf(s.book).name)+' · '+esc(fmt(s.dur||0))+' · '+ly+'</span>'
+        +'<span class="acts">'
+          +'<button data-libop="add" data-id="'+esc(s.id)+'" class="'+(inList?'on':'')+'" title="'+(inList?'已在预选，点它移除':'加入今日预选')+'">'+(inList?'−':'＋')+'</button>'
+          +'<button data-libop="edit" data-id="'+esc(s.id)+'" title="编辑（歌名 / 分类 / 音频 / 歌词）">✎</button>'
+          +'<button data-libop="del" data-id="'+esc(s.id)+'" title="从曲库删除">🗑</button>'
+        +'</span></div>';
+    }).join('') || ('<div class="libempty"><b>'+(libQuery?'没有匹配的曲目':'这一类还是空的')+'</b>'
+        +(libQuery?'换个关键词试试，或点右上「＋ 手动添加」':'接口条目点右上「⟳ 同步接口」拉取；自建曲目点「＋ 手动添加」')+'</div>');
+    $('libCatN').textContent = SONGBOOKS.length-1+' 类';
+    $('libSongN').textContent = SONGS.length+' 首';
+    $('libLyN').textContent = SONGS.filter(function(s){ return lyStat(s).n>0; }).length+' 首';
+    $('libFoot').textContent = '当前显示 '+list.length+' 首 · 曲库共 '+SONGS.length+' 首';
+    $('libSyncAt').textContent = S.libSyncedAt ? ('上次同步 '+S.libSyncedAt) : '从未同步（现为原型内置示例数据）';
+    [].slice.call($('libSeg').children).forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-libsrc')===LIB_SRC);
+    });
+  }
+  function openLib(){
+    LIB_SRC='all'; libQuery=''; $('libSearch').value='';
+    $('libModal').hidden=false; renderLib();
+  }
+  function syncLib(){
+    var btn=$('libSync'); if(btn.disabled) return;
+    var old='⟳ 同步接口'; btn.disabled=true; btn.textContent='同步中…';
+    setTimeout(function(){
+      var added=[];
+      API_POOL.forEach(function(p){
+        if(libFind(p.id)) return;
+        var o={}; for(var k in p) o[k]=p[k];
+        o.src='api'; delete o.lrc;
+        SONGS.push(o); added.push(o.t);
+      });
+      var d=new Date();
+      S.libSyncedAt=(d.getMonth()+1)+'-'+d.getDate()+' '
+        +String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      LS.setItem('cds.v1128.libsync', S.libSyncedAt);
+      saveAll(); btn.disabled=false; btn.textContent=old; renderLib();
+      toast(added.length
+        ? ('接口同步完成：新增 '+added.length+' 首（'+added.slice(0,2).join('、')+(added.length>2?'…':'')+'）')
+        : '接口同步完成：没有新曲目，已是最新');
+    }, 900);
+  }
+  // ── 单曲编辑（新增 / 修改共用） ──
+  var seEditId=null;
+  function openSongEdit(id){
+    seEditId=id||null;
+    var s=id?libFind(id):null;
+    $('seTitle').textContent = s?'编辑曲目':'手动添加曲目';
+    $('seSrcNote').textContent = !s ? '手动条目 · 仅存本机'
+      : (s.src==='api' ? '接口条目 · 改动只存本机，同步不覆盖已改字段' : '手动条目 · 仅存本机');
+    $('seBook').innerHTML = SONGBOOKS.filter(function(b){ return b.id!=='all'; })
+      .map(function(b){ return '<option value="'+b.id+'">'+esc(b.name)+'</option>'; }).join('');
+    $('seBook').value = s?s.book:'local';
+    $('seTitleIn').value = s?s.t:'';
+    $('seNum').value = s?(s.num||''):'';
+    $('seDur').value = s?fmt(s.dur||0):'';
+    $('seUrl').value = s?(s.musicUrl||''):'';
+    $('seBz').value = s?(s.banZouUrl||''):'';
+    $('seGepu').value = s?(s.gepuUrl||''):'';
+    $('seLrc').value = s?(s.lrc||''):'';
+    $('seDel').style.visibility = s?'visible':'hidden';
+    $('songEditModal').hidden=false;
+    setTimeout(function(){ $('seTitleIn').focus(); }, 30);
+  }
+  function parseDur(txt){
+    var t=String(txt||'').trim(); if(!t) return 0;
+    if(t.indexOf(':')>=0){ var p=t.split(':'); return Math.max(0, Math.round(((parseInt(p[0],10)||0)*60+(parseFloat(p[1])||0))*1000)); }
+    var v=parseFloat(t); return isFinite(v)?Math.round(v*1000):0;   // 纯数字按秒
+  }
+  function saveSongEdit(){
+    var t=$('seTitleIn').value.trim();
+    if(!t){ toast('歌名不能为空', true); $('seTitleIn').focus(); return; }
+    var s=seEditId?libFind(seEditId):null, isNew=!s;
+    if(!s){ s={id:'m'+Date.now().toString(36), src:'manual'}; SONGS.push(s); }
+    s.t=t; s.book=$('seBook').value||'local'; s.num=$('seNum').value.trim();
+    s.dur=parseDur($('seDur').value)||240000;
+    s.musicUrl=$('seUrl').value.trim(); s.banZouUrl=$('seBz').value.trim(); s.gepuUrl=$('seGepu').value.trim();
+    s.lrc=$('seLrc').value.trim();
+    // 歌词：有 LRC 就解析成「词 + 时间码」直接可用；清空则回到等分播种
+    S.music.lyMap=S.music.lyMap||{};
+    if(s.lrc){ S.music.lyMap[s.id]=parseLrc(s.lrc); } else { delete S.music.lyMap[s.id]; }
+    // 已在预选里的同一首，同步改名 / 改时长
+    S.music.items.forEach(function(it){ if(it.sid===s.id){ it.t=s.t; it.book=s.book; it.num=s.num; it.dur=s.dur; it.m=fmt(s.dur); } });
+    var cur=S.music.items[S.music.idx];
+    if(cur && cur.sid===s.id) setSongLy();
+    saveAll(); $('songEditModal').hidden=true; renderLib(); renderPick(); render();
+    toast(isNew ? ('已加入曲库：'+songLabel(s)) : ('已保存：'+songLabel(s)));
+  }
+  function delSong(id){
+    var s=libFind(id); if(!s) return;
+    var n=lyStat(s).n||0;
+    askConfirm({
+      title:'从曲库删除这首歌？',
+      msg:'<div class="quote">'+esc(songLabel(s))+'</div>'
+        +'<div class="sub">同时从「今日预选」移除，本机打点（'+n+' 句）一并删除。'
+        +(s.src==='api'
+          ? '接口条目删掉后，下次「同步接口」还会拉回来 —— 要长期不要它，得在接口侧下架。'
+          : '手动条目删除后不可恢复。')+'</div>',
+      ok:'删除', onOk:function(){
+        SONGS=SONGS.filter(function(x){ return x.id!==id; });
+        if(S.music.lyMap) delete S.music.lyMap[id];
+        var at=S.music.items.findIndex(function(it){ return it.sid===id; });
+        if(at>=0){
+          S.music.items.splice(at,1);
+          if(S.music.idx>=S.music.items.length) S.music.idx=Math.max(0,S.music.items.length-1);
+          setSongLy();
+        }
+        saveAll(); renderLib(); renderPick(); render();
+        toast('已从曲库删除「'+s.t+'」');
+      }
+    });
+  }
+  $('libBody').addEventListener('click', function(e){
+    var b=e.target.closest('[data-libop]'); if(!b) return;
+    var op=b.getAttribute('data-libop'), id=b.getAttribute('data-id'), s=libFind(id); if(!s) return;
+    if(op==='edit'){ openSongEdit(id); return; }
+    if(op==='del'){ delSong(id); return; }
+    if(op==='add'){
+      var at=S.music.items.findIndex(function(it){ return it.sid===id; });
+      if(at>=0){
+        S.music.items.splice(at,1);
+        if(S.music.idx>=S.music.items.length) S.music.idx=Math.max(0,S.music.items.length-1);
+        toast('已从预选移除「'+s.t+'」');
+      } else {
+        S.music.items.push({sid:s.id, t:s.t, m:fmt(s.dur), dur:s.dur, book:s.book, num:s.num});
+        toast('已加入今日预选末尾：'+songLabel(s));
+      }
+      saveAll(); renderLib(); renderPick(); render(); return;
+    }
+  });
+  $('libSearch').addEventListener('input', function(){ libQuery=this.value.trim(); renderLib(); });
+  $('libSeg').addEventListener('click', function(e){
+    var b=e.target.closest('[data-libsrc]'); if(!b) return;
+    LIB_SRC=b.getAttribute('data-libsrc'); renderLib();
+  });
+  $('libSync').addEventListener('click', syncLib);
+  $('libAdd').addEventListener('click', function(){ openSongEdit(null); });
+  $('seSave').addEventListener('click', saveSongEdit);
+  $('seDel').addEventListener('click', function(){
+    if(!seEditId) return;
+    var id=seEditId; $('songEditModal').hidden=true; delSong(id);
+  });
+
+  // ── 通用二次确认：危险操作统一走这里（原型不用原生 confirm，样式与暗色主题一致）──
+  var cfState=null;
+  function askConfirm(o){
+    cfState=o||{};
+    $('cfTitle').textContent=cfState.title||'确认';
+    $('cfMsg').innerHTML=cfState.msg||'';
+    $('cfOk').textContent=cfState.ok||'确定';
+    $('confirmModal').hidden=false;
+  }
+  $('confirmModal').addEventListener('click', function(e){
+    var b=e.target.closest('[data-cf]'); if(!b) return;
+    var fn=null;
+    if(b.getAttribute('data-cf')==='yes' && cfState && typeof cfState.onOk==='function') fn=cfState.onOk;
+    cfState=null; $('confirmModal').hidden=true;
+    if(fn) fn();
+  });
+  // 曲库入口（音乐阅读条、添加歌词底部）
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('[data-libopen]')) return;
+    $('addModal').hidden=true; $('verseModal').hidden=true;   // 不叠三层蒙版
+    openLib();
+  });
+
   [].slice.call(document.querySelectorAll('[data-close]')).forEach(function(b){
     b.addEventListener('click', function(){ $(b.getAttribute('data-close')).hidden=true; });
   });
   [].slice.call(document.querySelectorAll('.modal')).forEach(function(m){
+    // 编辑表单点蒙版不关（避免填了一半误触空白丢掉）；确认框点蒙版＝取消
+    if(m.id==='songEditModal') return;
     m.addEventListener('click', function(e){ if(e.target===m) m.hidden=true; });
   });
   // ── 添加经文：左 1/3 书卷（66 卷）· 右 2/3 章号（10 列网格）· 点选即同步 ──
