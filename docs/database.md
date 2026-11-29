@@ -74,7 +74,10 @@ CREATE TABLE music_items (
     years TEXT,                         -- 年份
     category_id TEXT,                   -- 分类ID（应用层约束）
     lyric TEXT NOT NULL,                -- 纯文本歌词
-    lrc TEXT NOT NULL,                  -- LRC 格式歌词
+    lrc TEXT NOT NULL,                  -- LRC 格式歌词（接口原始素材；老师改词会回写这里）
+    lyric_timing TEXT,                  -- 打点：JSON [{i,t}]，NULL=未打点（回落 lrc / 等分播种）
+    timing_updated_at INTEGER,          -- 打点最后修改时间（乐观锁用）
+    timing_updated_by TEXT,             -- 打点最后修改人（显示"张三 3 分钟前改过"）
     audio_url TEXT NOT NULL,            -- 主音频 URL
     accompaniment_url TEXT,             -- 伴奏 URL
     cover_url TEXT,                     -- 封面图片 URL
@@ -83,6 +86,10 @@ CREATE TABLE music_items (
     updated_at INTEGER DEFAULT (strftime('%s', 'now'))
 );
 ```
+
+**`lyric_timing` 为什么单独一列而不是塞进 `lrc`**：打点是"每句的毫秒时间码"，而 `lrc` 是第三方给的文本素材。混在一起会有三个后果：① 同步接口时无法判断"这条 LRC 是素材还是老师改的"；② 老师改一句词就要重写整段 LRC，容易把别人的打点冲掉；③ 前端要么全量解析文本要么全量回写，冲突面大。分开存后 `lrc` 归素材、`lyric_timing` 归本系统，优先级 `lyric_timing > lrc > 等分播种`（V3.0 §5.2.5）。
+
+**打点是全机构共享的一条**（不是每人一份）：它是"这首歌该怎么唱"的客观信息，跟谁打的无关；`timing_updated_by` 只用于显示"谁最后改的"。并发写用 `timing_updated_at` 做乐观锁，冲突返回 `4098` 并附当前值（见 `api.md` §4.8）。
 
 **第三方 API 映射**:
 - 列表：`https://xxx.xxx.top/ry-api/start/zanmei/sgbList`
@@ -192,6 +199,28 @@ books ──> verses (book_id + chapter_sn，章为派生维度)
 ---
 
 ## 📊 数据流程说明
+
+### 10. 待机素材表 (standby_assets)
+```sql
+CREATE TABLE standby_assets (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,              -- 上传人（归属，删改只看本人/管理员）
+    r2_key TEXT NOT NULL UNIQUE,        -- standby/{userId}/{yyyymm}/{rand}.{ext}
+    bytes INTEGER NOT NULL,
+    width INTEGER, height INTEGER,
+    mime TEXT,                          -- image/jpeg | image/png | image/webp
+    created_at INTEGER DEFAULT (strftime('%s','now')),
+    deleted_at INTEGER                  -- 软删：先删列表，对象由清理任务在 30 天后回收
+);
+CREATE INDEX idx_standby_user ON standby_assets(user_id, created_at DESC);
+```
+
+- **文件本体在 R2，D1 只存元数据**（D1 单库 10GB、单值 1MB 都不适合放图）。对象私有，读取走短签名 GET 或 R2 自定义域 + Token。
+- **`r2_key` 里的随机段不可省**：键一旦可预测，别人就能枚举对象名；随机 8 位 base36 足以。
+- **软删 + 延迟回收**：老师删掉背景后，若还有屏正在显示它（签名 URL 未过期），立刻删对象会白屏。先置 `deleted_at`，清理任务（Cron）30 天后再删对象与行。
+- **孤儿对象**：只 presign 未 commit 的上传（用户传一半关窗口）由同一个 Cron 按 R2 对象 `uploaded` 时间清理 24 小时前的。
+
+---
 
 ### 音乐播放流程
 1. 前端调用 `GET /api/music/list` 获取音乐列表

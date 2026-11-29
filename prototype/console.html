@@ -1091,6 +1091,14 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
     save('cds.v1128.standby', S.standby);
     return msg;
   }
+  // 背景条的存储信息（原型：预置图为占位；上传图为 R2 对象）
+  function r2Note(it){
+    if(!it) return '';
+    if(it.kind==='black') return '黑屏不占存储。';
+    if(it.key) return '存于 R2：<b style="color:var(--text)">'+esc(it.key)+'</b>'
+      +(it.w?(' · '+it.w+'×'+it.h):'')+(it.bytes?(' · '+Math.round(it.bytes/1024)+'KB'):'');
+    return '预置示例图（未存 R2）';
+  }
   function renderStandby(){
     var items=S.standby.items, sel=S.standby.sel, cur=items[sel]||items[0];
     var thumbs=items.map(function(it,i){
@@ -1101,7 +1109,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +'</button>';
     }).join('');
     if(S.standby.edit){
-      thumbs += '<button class="thumb addimg" id="sbAdd"><span style="font-size:18px;line-height:1">＋</span><span>添加背景</span><span style="font-size:10px;opacity:.8">图片上传 · 本机预览</span></button>';
+      thumbs += '<button class="thumb addimg" id="sbAdd"><span style="font-size:18px;line-height:1">＋</span><span>添加背景</span><span style="font-size:10px;opacity:.8">上传到 R2 · ≤1920×1080</span></button>';
     }
     var fitRow = (cur.kind==='image')
       ? '<div class="fitrow">显示方式'+
@@ -1118,7 +1126,8 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       +'<div class="preview"><div class="mini" style="'+(cur.kind==='black'?'':"background-image:url('"+cur.src+"');background-size:"+(cur.fit==='cover'?'cover':'contain'))+'">'+(cur.kind==='black'?'纯黑':'')+'</div>'
       +'<div>缩略图第 1 张永远是<b style="color:var(--text)">黑屏</b>；点任意缩略图即切到该背景（待机是实时的，不用再点发送）。<br>'
       +'编辑模式下可增删背景；图片可选「保持宽高比 / 铺满屏幕」，黑屏没有这个选项。</div></div>'
-      +'<div class="sbnote">PC 与移动端同一套效果：移动端缩略图两列，编辑与显示方式切换都在同一页。'
+      +'<div class="sbnote">'+r2Note(cur)
+      +'<br>PC 与移动端同一套效果：移动端缩略图两列，编辑与显示方式切换都在同一页。'
       +'<br>切到白天模式时，投屏端待机底色同步为奶白；夜间保持当前深色。</div>'
       +'</div>';
     bindStandby();
@@ -1146,17 +1155,57 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
       toast(cur.fit==='cover'?'已设「铺满屏幕」（可能裁掉边缘）':'已设「保持宽高比」（可能留黑边）');
     });
   }
+  // ── 待机背景上传：真机走 Cloudflare R2 直传（V2.3.8）──
+  // 链路：控制台压缩到 ≤1920×1080 → 向 Worker 要预签名 PUT → 直传 R2 → commit 登记 → 拿对象 URL
+  // 原型没有后端，压缩与校验是真做的，上传用计时器模拟，URL 用 dataURL 代替。
+  var R2_HOST='https://img.cds-242500.xyz';          // R2 自定义域（真机：对象私有 + 短签名 GET）
+  function r2Key(ext){
+    var d=new Date(), m=String(d.getMonth()+1).padStart(2,'0');
+    var rnd=Math.random().toString(36).slice(2,10);
+    return 'standby/'+(ME.id||'u')+'/'+d.getFullYear()+m+'/'+rnd+'.'+ext;
+  }
+  function fitSize(w,h,maxW,maxH){
+    var k=Math.min(1, maxW/w, maxH/h);
+    return {w:Math.round(w*k), h:Math.round(h*k)};
+  }
   function addBgFile(){
-    var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+    var inp=document.createElement('input');
+    inp.type='file'; inp.accept='image/jpeg,image/png,image/webp';
     inp.onchange=function(){
       var f=inp.files&&inp.files[0]; if(!f) return;
-      if(f.size>1.5*1024*1024){ toast('演示用：图片请小于 1.5MB（真机走对象存储）', true); return; }
-      var r=new FileReader();
-      r.onload=function(){
-        S.standby.items.push({id:'u'+Date.now().toString(36), kind:'image', name:f.name.replace(/\.[^.]+$/,'').slice(0,10), src:String(r.result), fit:'cover'});
-        S.standby.sel=S.standby.items.length-1; saveAll(); renderStandby(); sendStandby(true); toast('已添加背景并切到它');
+      if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ toast('只收 JPG / PNG / WebP', true); return; }
+      var url=URL.createObjectURL(f), img=new Image();
+      img.onload=function(){
+        var sz=fitSize(img.naturalWidth, img.naturalHeight, 1920, 1080);
+        var cv=document.createElement('canvas'); cv.width=sz.w; cv.height=sz.h;
+        cv.getContext('2d').drawImage(img, 0, 0, sz.w, sz.h);
+        var ext=(f.type==='image/png'?'png':(f.type==='image/webp'?'webp':'jpg'));
+        cv.toBlob(function(blob){
+          URL.revokeObjectURL(url);
+          if(!blob){ toast('图片处理失败，换一张试试', true); return; }
+          if(blob.size>1.5*1024*1024){ toast('压缩后仍超过 1.5MB，请换小一点的图', true); return; }
+          var key=r2Key(ext);
+          toast('上传到 R2：'+key+' · '+Math.round(blob.size/1024)+'KB');
+          // 真机：PUT presignUrl（只在该 URL 上带 Content-Type，不泄桶凭据）
+          setTimeout(function(){
+            var fr=new FileReader();
+            fr.onload=function(){
+              S.standby.items.push({
+                id:'r2'+Date.now().toString(36), kind:'image',
+                name:f.name.replace(/\.[^.]+$/,'').slice(0,12) || '背景',
+                src:String(fr.result),                    // 原型预览；真机＝R2 对象 URL
+                fit:'cover', key:key, bytes:blob.size, w:sz.w, h:sz.h
+              });
+              S.standby.sel=S.standby.items.length-1;
+              saveAll(); renderStandby(); sendStandby(true);
+              toast('已存入 R2 并切到这张背景');
+            };
+            fr.readAsDataURL(blob);
+          }, 700);
+        }, ext==='png'?'image/png':'image/jpeg', 0.82);
       };
-      r.readAsDataURL(f);
+      img.onerror=function(){ URL.revokeObjectURL(url); toast('这张图读不出来，换一张', true); };
+      img.src=url;
     };
     inp.click();
   }
