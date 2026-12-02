@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from collections import Counter
@@ -16,8 +17,14 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = Path("E:/237/live/whlive/database/worship.sqlite3")
-DEFAULT_MANUAL = Path("E:/237/live/whlive/songSync/reports/praise_fix_manual.json")
+# 源库与人工修订报告都不入库（第三方版权数据），默认指向本机路径，
+# 可用 CDS_WORSHIP_DB / CDS_WORSHIP_MANUAL 覆盖；CI 上没有这两个文件时跳过该项校验。
+DEFAULT_SOURCE = Path(
+    os.environ.get("CDS_WORSHIP_DB") or "E:/237/live/whlive/database/worship.sqlite3"
+)
+DEFAULT_MANUAL = Path(
+    os.environ.get("CDS_WORSHIP_MANUAL") or "E:/237/live/whlive/songSync/reports/praise_fix_manual.json"
+)
 DEFAULT_MIGRATION = ROOT / "migrations" / "0001_init.sql"
 R2_ORIGIN = "https://r2files.242500.xyz"
 R2_PREFIX = R2_ORIGIN + "/praise/"

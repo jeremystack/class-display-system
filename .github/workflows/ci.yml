@@ -43,8 +43,21 @@ jobs:
       - name: Validate CO-001 contracts
         run: npm run validate:contracts
 
+      # 源库 worship.sqlite3 与人工修订报告属第三方版权数据，不入库。
+      # 本机执行 `npm run validate:data` 会照常做真实校验（默认指向本机路径）；
+      # 以下两步仅在显式配置了 CDS_WORSHIP_DB 且文件存在时才跑，否则明确跳过。
       - name: Validate real-data import dry-run
-        run: npm run validate:data
+        run: |
+          if [ -n "$CDS_WORSHIP_DB" ] && [ -f "$CDS_WORSHIP_DB" ]; then
+            python scripts/import_worship.py
+          else
+            echo "SKIP: 未配置源库（CDS_WORSHIP_DB），跳过真实数据导入校验"
+          fi
 
       - name: Validate staging seed database
-        run: python scripts/import_worship.py --write-target ./tmp/cds-seed.sqlite3 --overwrite
+        run: |
+          if [ -n "$CDS_WORSHIP_DB" ] && [ -f "$CDS_WORSHIP_DB" ]; then
+            python scripts/import_worship.py --write-target ./tmp/cds-seed.sqlite3 --overwrite
+          else
+            echo "SKIP: 未配置源库（CDS_WORSHIP_DB），跳过 staging seed 构建"
+          fi
