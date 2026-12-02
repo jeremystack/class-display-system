@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/mqtt.device-hello.schema.json",
+  "title": "device.hello reconnect uplink (CO-001 §2.2)",
+  "type": "object",
+  "required": ["v", "msgId", "ts", "type", "deviceId", "userId", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "msgId": { "type": "string", "minLength": 1 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "type": { "const": "device.hello" },
+    "deviceId": { "type": "string", "minLength": 1 },
+    "userId": { "type": "string", "minLength": 1 },
+    "sig": { "type": "string", "minLength": 1 },
+    "kid": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "required": ["reason"],
+      "additionalProperties": false,
+      "properties": {
+        "reason": { "enum": ["boot", "reconnect", "network_restored", "bind_approved"] },
+        "clientVersion": { "type": "string" },
+        "lastMsgId": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDS 单屏模式原型 V2.3.11（显控一体 · CO-001）</title>
+<style>
+:root{
+  /* 每个场景一套样式（V2.1 样式分域示意） */
+  --standby-bg:#0b1220; --standby-fg:#e8eef8;
+  --music-bg:#05070d; --music-fg:#eef2fb; --music-accent:#8ab4f8;
+  --article-bg:#0a0f14; --article-fg:#f0ece2; --article-accent:#d8c48a;
+  /* V2.3：单屏模式不再有板书场景（板书只走「控制台 + 投屏端」两设备形态） */
+  /* V2.1.6：字号以 px 为准（与 display 同一口径）；--scale 只做旧载荷兼容 */
+  --fs:72px; --scale:1.15; --lh:1.75;
+  --ui: system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --body: "Songti SC","Noto Serif SC",serif;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+/* V2.1.43：整页禁选/禁双击缩放（长按选字会跟手势抢事件）；输入与迷你条单独放开 */
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#bar,#bar *{user-select:none}
+body{font-family:var(--ui)}
+#surface{position:fixed;inset:0;display:flex;flex-direction:column;transition:background-color .2s ease,color .2s ease}
+#surface.blank{background:#000 !important;color:#000}
+
+/* ── 待机（主题/黑屏） ── */
+.standby{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(120% 90% at 20% 10%,#1c3a5e 0%,#0b1220 55%,#060a12 100%);color:var(--standby-fg)}
+.standby .room{font-size:.95rem;letter-spacing:.3em;opacity:.75}
+.standby .clock{font:600 min(11rem,22vw)/1 ui-monospace,monospace;letter-spacing:.04em;margin:.6rem 0}
+.standby .wait{font-size:.8rem;opacity:.5;letter-spacing:.2em}
+#surface.blank .standby{background:#000}
+#surface.blank .standby .room,#surface.blank .standby .clock,#surface.blank .standby .wait{display:none}
+.hotzone{position:fixed;left:0;right:0;bottom:0;height:80px;z-index:30}
+
+/* ── 音乐 ──
+   V2.3：单屏模式是**给整个教室看**的画面，不再与控制端歌词区同款。
+   控制端＝全部歌词小字（要能看下一句、要能打点）；单屏＝当前一屏、当前行居中、字号可调（40–140）。 */
+.music{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:var(--music-bg);color:var(--music-fg);padding:3vh 5vw;min-height:0}
+/* V2.1.5：去掉封面（与 display 一致：只留歌名 + 歌词） */
+.music .t{font-size:calc(var(--mfs,64px) * .5);font-weight:600;letter-spacing:.04em;line-height:1.25}
+.music .sub{font-size:calc(var(--mfs,64px) * .18);opacity:.5;margin-top:.5em;letter-spacing:.04em;white-space:nowrap}
+.lyrics{margin-top:2.2vh;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+  justify-content:center;font-size:var(--mfs,64px);line-height:1.62;color:rgba(255,255,255,.3)}
+.lyrics .lyric{transition:color .18s;white-space:nowrap}
+.lyrics .lyric.cur{color:var(--music-accent)}
+
+/* ── 文章（分页，禁滚动） ── */
+.article{flex:1;display:flex;flex-direction:column;background:var(--article-bg);color:var(--article-fg);
+  padding:5vh 5vw;overflow:hidden}
+.article .head{display:flex;align-items:baseline;gap:14px;font-size:.8rem;opacity:.7;margin-bottom:2.2vh}
+.article .head b{font-size:1rem;opacity:1}
+.article .body{flex:1;font-family:var(--body);font-size:var(--fs);line-height:var(--lh);min-height:0;overflow:hidden;position:relative}
+/* V2.1.6：整章常驻 + 视口起点移动（同一套行流算法，见 display.html） */
+.article .body .flow{position:absolute;left:0;right:0;top:0;will-change:transform}
+.article .body p{margin:0 0 1.1em}
+.article .sn{font-size:.62em;opacity:.5;margin-right:.5em;vertical-align:super;line-height:1}
+/* V2.1.10：每行一个 nowrap 块——行数由切行数组决定，不靠自然折行 */
+.article .body p .ln{display:block;white-space:nowrap;overflow:hidden}
+.body p .ln.cont{padding-left:0}   /* 换行行与首行齐左（V2.2.5，同 display.html） */
+.article .foot{display:flex;justify-content:flex-end;font-size:.68rem;opacity:.5;min-height:1.4em}
+
+/* ── 迷你控制条 ── */
+#bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(0);z-index:40;
+  display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:999px;
+  background:rgba(12,16,24,.86);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(10px);
+  transition:opacity .35s ease, transform .35s ease;opacity:1}
+#bar.dim{opacity:.12}
+#bar:hover{opacity:1}
+#bar .grp{display:flex;gap:4px;align-items:center}
+#bar .sep{width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
+#bar button{font:inherit;font-size:.74rem;color:#e9eef8;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
+#bar button:hover{background:rgba(255,255,255,.13)}
+#bar button[aria-selected="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+#bar button.danger{border-color:#5a2222;color:#ffb3b3}
+#bar .lab{font-size:.7rem;color:#c8d3e6;opacity:.8;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ── 系统层 / 提示 ── */
+.sys{position:fixed;left:0;right:0;top:0;padding:.7rem 1rem;text-align:center;font-size:.8rem;
+  background:rgba(20,26,38,.92);color:#e8eef8;z-index:60;transform:translateY(-110%);transition:transform .2s}
+.sys.show{transform:none}
+.chip{position:fixed;right:16px;top:14px;z-index:50;font-size:.68rem;color:rgba(255,255,255,.55);
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;background:rgba(10,14,22,.6)}
+.visually{position:fixed;left:16px;top:14px;z-index:50;max-width:46ch;font-size:.7rem;line-height:1.6;
+  color:#ffd9a8;border:1px solid #5a3f1a;background:rgba(60,40,12,.72);border-radius:10px;padding:8px 11px}
+.visually b{color:#ffc46b}
+.visually button{margin-left:8px;font-size:.68rem;color:#ffd9a8;background:none;border:1px solid #5a3f1a;border-radius:6px;padding:2px 7px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="surface"></div>
+<div id="sys" class="sys"></div>
+<div id="chip" class="chip">🔊 声音从本机输出 · 单屏模式</div>
+<div id="visually" class="visually">
+  <b>复制模式提醒</b>：HDMI 复制下，学生看到的就是这一屏 —— <b>包括这条控制条</b>和按「黑屏」的动作。
+  「黑屏」的作用是不让学生看到下一条内容，<b>不是防窥</b>。<button id="visuallyOk">知道了</button>
+</div>
+
+<nav id="bar" aria-label="迷你控制条">
+  <div class="grp" role="tablist">
+    <button role="tab" data-scene="standby">待机</button>
+    <button role="tab" data-scene="music">音乐</button>
+    <button role="tab" data-scene="article">文章</button>
+  </div>
+  <span class="sep" id="sepM"></span>
+  <div class="grp" id="grpMusic">
+    <button data-m="prev" title="清单上一首">⏮</button>
+    <button data-m="toggle" title="播放 / 暂停">⏯</button>
+    <button data-m="next" title="清单下一首">⏭</button>
+    <span class="sep"></span>
+    <button data-mf="-4" title="歌词字号减小">A−</button>
+    <span class="lab" id="mfsLab">64px</span>
+    <button data-mf="4" title="歌词字号增大">A＋</button>
+  </div>
+  <span class="sep" id="sepA"></span>
+  <div class="grp" id="grpArticle">
+    <button data-a="prev">◀ 上一节</button>
+    <span class="lab" id="asecLab">1 / 1</span>
+    <button data-a="next">下一节 ▶</button>
+    <button data-a="present" class="danger" id="presentBtn">投出</button>
+  </div>
+  <button id="np" class="np" title="点一下停止背景音乐"></button>
+  <span class="sep"></span>
+  <div class="grp">
+    <button id="blankBtn">黑屏</button>
+    <button id="exitBtn">退出</button>
+  </div>
+</nav>
+
+<script>window.__CDS_ROLE__="screen";</script>
+<script type="module" src="/src/device-bridge.js"></script>
+<script type="module" src="/src/screen.js"></script>
+</body>
+</html>

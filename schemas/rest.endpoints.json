@@ -1,0 +1,1247 @@
+{
+  "version": "V2.3 / CO-001",
+  "basePath": "/api/v1",
+  "authSchemes": [
+    "public",
+    "jwt",
+    "device",
+    "internal"
+  ],
+  "statusValues": [
+    "existing",
+    "new",
+    "extended"
+  ],
+  "description": "CO-001 §3.1 REST 最小补齐集的机器可读清单。status=existing 表示沿用 docs/api.md 历史正文；new / extended 表示以 docs/契约-REST接口-V2.3.md 为唯一形状定义。",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "auth": "public",
+      "group": "system",
+      "mqtt": null,
+      "errors": [],
+      "status": "existing",
+      "acceptance": [],
+      "note": "脚手架健康检查，返回基线版本"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "auth": "public",
+      "group": "auth",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4094,
+        4101
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.10 #41",
+        "§10.10 #45"
+      ],
+      "note": "返回 accessToken / refreshToken / expiresIn；登录失败 5 次锁 60 秒"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/refresh",
+      "auth": "public",
+      "group": "auth",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4108
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.10 #41"
+      ],
+      "note": "refresh token 轮换；记住我 7 天对应 refresh TTL"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "auth": "jwt",
+      "group": "auth",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.10 #45"
+      ],
+      "note": "返回 username / role / status"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "auth": "jwt",
+      "group": "auth",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.10 #44"
+      ],
+      "note": "只撤 refresh token；不踢屏、不换码、不撤绑定"
+    },
+    {
+      "method": "GET",
+      "path": "/accounts",
+      "auth": "jwt",
+      "group": "accounts",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1003,
+        2002
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #60"
+      ],
+      "note": "仅管理员；分页；不返回 password_hash"
+    },
+    {
+      "method": "POST",
+      "path": "/accounts",
+      "auth": "jwt",
+      "group": "accounts",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1003,
+        2001,
+        4102
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #60"
+      ],
+      "note": "仅管理员；PBKDF2-SHA256 加盐哈希"
+    },
+    {
+      "method": "PUT",
+      "path": "/accounts/{username}",
+      "auth": "jwt",
+      "group": "accounts",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        1003,
+        2001,
+        4102
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #60"
+      ],
+      "note": "改 role / status / display_name；停用最后一个管理员返回 4102"
+    },
+    {
+      "method": "DELETE",
+      "path": "/accounts/{username}",
+      "auth": "jwt",
+      "group": "accounts",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        1003,
+        4102
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #60"
+      ],
+      "note": "仅管理员；自我删除与最后管理员保护"
+    },
+    {
+      "method": "POST",
+      "path": "/accounts/{username}/reset-password",
+      "auth": "jwt",
+      "group": "accounts",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        1003,
+        2001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #60"
+      ],
+      "note": "仅管理员；重置后旧 refresh token 全部撤销"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/register",
+      "auth": "public",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        2001,
+        4097
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #20"
+      ],
+      "note": "签发 deviceId + deviceToken；凭据是身份不是授权"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/bind",
+      "auth": "device",
+      "group": "devices",
+      "mqtt": "device.bindState",
+      "errors": [
+        2001,
+        4091,
+        4092,
+        4094,
+        4100,
+        4107
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.11 #52",
+        "§10.11 #53",
+        "§10.6 #21"
+      ],
+      "note": "首次接管返回 pending + requestId；code 是唯一提交控制码的场景"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/bind-requests/{requestId}",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "device.bindState",
+      "errors": [
+        1001,
+        1003,
+        2001,
+        4100,
+        4105,
+        4112
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #21",
+        "§10.11 #54"
+      ],
+      "note": "approve / deny，60 秒 TTL；approve 时校验 4 台已连接上限"
+    },
+    {
+      "method": "GET",
+      "path": "/devices/bind-requests",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.6 #21"
+      ],
+      "note": "列出本账号 pending 请求"
+    },
+    {
+      "method": "GET",
+      "path": "/devices/me",
+      "auth": "device",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4107
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #22"
+      ],
+      "note": "绑定判定唯一合法载体；三态 bound / pending / unbound"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/me/release",
+      "auth": "device",
+      "group": "devices",
+      "mqtt": "device.bindState",
+      "errors": [
+        1001,
+        4107
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #21"
+      ],
+      "note": "屏端长按 3 秒 + 二次确认后自解绑，写审计"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/unbind",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "device.bindState",
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #23"
+      ],
+      "note": "控制端移出设备；不撤 deviceToken"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/screen-credential",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4100
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #34"
+      ],
+      "note": "单屏用 JWT 幂等换取本机 deviceId + deviceToken；计入 4 台上限"
+    },
+    {
+      "method": "GET",
+      "path": "/devices/list",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #24"
+      ],
+      "note": "在线＝注册在册；已连接＝MQTT 会话在线，两列分开"
+    },
+    {
+      "method": "GET",
+      "path": "/devices/{deviceId}/state",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "state.report",
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.4 #15",
+        "§10.9 #37"
+      ],
+      "note": "pageMap 由 7 字段扩为 10 字段；online 口径修正"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/hello",
+      "auth": "device",
+      "group": "devices",
+      "mqtt": "device.hello",
+      "errors": [
+        1001,
+        4100,
+        4107,
+        4109
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #38"
+      ],
+      "note": "MQTT 不可用时的降级重连入口；与 device.hello 同一重放语义"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/state/report",
+      "auth": "device",
+      "group": "devices",
+      "mqtt": "state.report",
+      "errors": [
+        1001,
+        2001,
+        4107
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #37"
+      ],
+      "note": "降级轮询上报；同样按 deviceId + ts 丢弃乱序"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/reload",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "device.reload",
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "new",
+      "acceptance": [],
+      "note": "单机指令，必须指定 deviceId"
+    },
+    {
+      "method": "POST",
+      "path": "/devices/restart",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "device.restart",
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "new",
+      "acceptance": [],
+      "note": "单机指令，必须指定 deviceId"
+    },
+    {
+      "method": "GET",
+      "path": "/control-code",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.11 #51"
+      ],
+      "note": "只返回码值，不返回 code_hash"
+    },
+    {
+      "method": "POST",
+      "path": "/control-code/rotate",
+      "auth": "jwt",
+      "group": "devices",
+      "mqtt": "device.bindState",
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.11 #55"
+      ],
+      "note": "换码只发生在控制端；屏端三击不是换码"
+    },
+    {
+      "method": "GET",
+      "path": "/styles/{scene}",
+      "auth": "jwt",
+      "group": "styles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4104
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #35"
+      ],
+      "note": "scene ∈ standby / music / article / cast"
+    },
+    {
+      "method": "PUT",
+      "path": "/styles/{scene}",
+      "auth": "jwt",
+      "group": "styles",
+      "mqtt": "display.style",
+      "errors": [
+        1001,
+        2001,
+        4104
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #35"
+      ],
+      "note": "持久化到 scene_styles，styleVersion 自增"
+    },
+    {
+      "method": "POST",
+      "path": "/control/style",
+      "auth": "jwt",
+      "group": "styles",
+      "mqtt": "display.style",
+      "errors": [
+        1001,
+        2001,
+        4104
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #35"
+      ],
+      "note": "即时下发；styleVersion 幂等"
+    },
+    {
+      "method": "GET",
+      "path": "/scene/snapshot",
+      "auth": "jwt",
+      "group": "styles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4109
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #38"
+      ],
+      "note": "只读排障；返回 scene / version / controllerOnline，不下发"
+    },
+    {
+      "method": "GET",
+      "path": "/preselections/{scene}",
+      "auth": "jwt",
+      "group": "preselections",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4106
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #3"
+      ],
+      "note": "按账号存；scene ∈ music / article / cast"
+    },
+    {
+      "method": "PUT",
+      "path": "/preselections/{scene}",
+      "auth": "jwt",
+      "group": "preselections",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4106
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #3"
+      ],
+      "note": "整组替换；item_type 校验"
+    },
+    {
+      "method": "DELETE",
+      "path": "/preselections/{scene}/{itemId}",
+      "auth": "jwt",
+      "group": "preselections",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        4106
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #3"
+      ],
+      "note": "单项移除"
+    },
+    {
+      "method": "POST",
+      "path": "/preselections/{scene}/reorder",
+      "auth": "jwt",
+      "group": "preselections",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4106
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #3"
+      ],
+      "note": "按 itemId 数组重写 sort_order"
+    },
+    {
+      "method": "GET",
+      "path": "/music/categories",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #7"
+      ],
+      "note": "沿用 api.md §2.1"
+    },
+    {
+      "method": "GET",
+      "path": "/music/list",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #7"
+      ],
+      "note": "沿用 api.md §2.2；delisted 默认不返回"
+    },
+    {
+      "method": "GET",
+      "path": "/music/{id}",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #8"
+      ],
+      "note": "沿用 api.md §2.3"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/music/sync",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1003,
+        3002
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.9 #39"
+      ],
+      "note": "过滤 delisted；只补空不覆盖二次编辑"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/music/audio/sync",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1003,
+        4099
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.9 #40"
+      ],
+      "note": "全局串行"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/music/audio/report",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1003,
+        2002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.9 #40"
+      ],
+      "note": "按 runId 分页"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/music/items/{id}/delist",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #39"
+      ],
+      "note": "软下架，保留本地副本，同步不复活"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/music/items/{id}/relist",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #39"
+      ],
+      "note": "重新上架"
+    },
+    {
+      "method": "PUT",
+      "path": "/music/items/{id}/lyric-timing",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        2001,
+        4098
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.12 #61"
+      ],
+      "note": "任何登录账号可写；乐观锁"
+    },
+    {
+      "method": "PUT",
+      "path": "/music/items/{id}/lyric-override",
+      "auth": "jwt",
+      "group": "music",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        2001,
+        4098
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.12 #61"
+      ],
+      "note": "教师逐句改词写 lyric_override；同步不覆盖"
+    },
+    {
+      "method": "POST",
+      "path": "/control/play",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.play",
+      "errors": [
+        1001,
+        2001,
+        4095,
+        4096,
+        4114
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #1",
+        "§10.1 #2"
+      ],
+      "note": "点歌名只出 title 卡、不自动出声"
+    },
+    {
+      "method": "POST",
+      "path": "/control/pause",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.pause",
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #4"
+      ],
+      "note": ""
+    },
+    {
+      "method": "POST",
+      "path": "/control/resume",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.resume",
+      "errors": [
+        1001,
+        2001,
+        4096
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #4"
+      ],
+      "note": ""
+    },
+    {
+      "method": "POST",
+      "path": "/control/seek",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.seek",
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #5"
+      ],
+      "note": ""
+    },
+    {
+      "method": "POST",
+      "path": "/control/stop",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.stop",
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #6"
+      ],
+      "note": "ended 停留 ended，不自动续播"
+    },
+    {
+      "method": "POST",
+      "path": "/control/volume",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.volume",
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #4A"
+      ],
+      "note": "0–100；首版必须补进 musicbar"
+    },
+    {
+      "method": "POST",
+      "path": "/control/track",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.track",
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.1 #4B"
+      ],
+      "note": "main / accompaniment；缺失时回退另一音源"
+    },
+    {
+      "method": "POST",
+      "path": "/control/audio-error",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": "player.error",
+      "errors": [
+        1001,
+        2001,
+        4114
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.9 #39A"
+      ],
+      "note": "控制端音频失败上报，触发 player.error 下行"
+    },
+    {
+      "method": "POST",
+      "path": "/control/audio-lease",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4095
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #4C"
+      ],
+      "note": "2 秒心跳、3 秒失效"
+    },
+    {
+      "method": "DELETE",
+      "path": "/control/audio-lease",
+      "auth": "jwt",
+      "group": "control",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.1 #4C"
+      ],
+      "note": "主动释放锚点"
+    },
+    {
+      "method": "GET",
+      "path": "/articles/volumes",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": null,
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.5 #19"
+      ],
+      "note": "66 卷等宽格子 + 拼音检索"
+    },
+    {
+      "method": "GET",
+      "path": "/articles/volumes/{volumeId}/chapters",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        2002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.5 #19"
+      ],
+      "note": ""
+    },
+    {
+      "method": "GET",
+      "path": "/articles/volumes/{volumeId}/chapters/{chapterSn}",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        4111
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.5 #19"
+      ],
+      "note": "空正文经文返回 4111，不伪造内容"
+    },
+    {
+      "method": "GET",
+      "path": "/articles/search",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        2002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.5 #19"
+      ],
+      "note": ""
+    },
+    {
+      "method": "PUT",
+      "path": "/articles/position",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.4 #14"
+      ],
+      "note": "阅读位置不入 playback_state"
+    },
+    {
+      "method": "POST",
+      "path": "/control/article/navigate",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": "article.navigate",
+      "errors": [
+        1001,
+        1002,
+        2001,
+        4111
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.4 #14"
+      ],
+      "note": "书卷 / 章 / 节锚点，整节上屏"
+    },
+    {
+      "method": "POST",
+      "path": "/control/article/step",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": "article.step",
+      "errors": [
+        1001,
+        1002,
+        2001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.4 #15",
+        "§10.9 #37"
+      ],
+      "note": "dir = next / prev；节内续显优先"
+    },
+    {
+      "method": "POST",
+      "path": "/control/article/clear",
+      "auth": "jwt",
+      "group": "articles",
+      "mqtt": "article.clear",
+      "errors": [
+        1001
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.4 #16"
+      ],
+      "note": "清文章回待机；写 scene_snapshot"
+    },
+    {
+      "method": "POST",
+      "path": "/cast/presign",
+      "auth": "jwt",
+      "group": "cast",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        4110
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.6 #25"
+      ],
+      "note": "图片 / PDF 私有只读 ≤10 分钟，按 deviceId + assetId 授权"
+    },
+    {
+      "method": "POST",
+      "path": "/cast/start",
+      "auth": "jwt",
+      "group": "cast",
+      "mqtt": "cast.start",
+      "errors": [
+        1001,
+        2001,
+        4093,
+        4110
+      ],
+      "status": "extended",
+      "acceptance": [
+        "§10.6 #26"
+      ],
+      "note": "contentType ∈ text / image / pdf；不得 to=*；写 cast_undo 令牌"
+    },
+    {
+      "method": "POST",
+      "path": "/cast/end",
+      "auth": "jwt",
+      "group": "cast",
+      "mqtt": "cast.end",
+      "errors": [
+        1001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.6 #27"
+      ],
+      "note": "结束投屏需二次确认"
+    },
+    {
+      "method": "POST",
+      "path": "/cast/undo",
+      "auth": "jwt",
+      "group": "cast",
+      "mqtt": "cast.undo",
+      "errors": [
+        1001,
+        2001,
+        4103
+      ],
+      "status": "new",
+      "acceptance": [
+        "§10.6 #26A"
+      ],
+      "note": "3 秒 TTL；恢复上一屏内容（含场景），不回滚草稿"
+    },
+    {
+      "method": "POST",
+      "path": "/standby/presign",
+      "auth": "jwt",
+      "group": "standby",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001,
+        2003
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.3 #12"
+      ],
+      "note": "每人 ≤20 张"
+    },
+    {
+      "method": "POST",
+      "path": "/standby/commit",
+      "auth": "jwt",
+      "group": "standby",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.3 #12"
+      ],
+      "note": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/standby/assets/{id}",
+      "auth": "jwt",
+      "group": "standby",
+      "mqtt": "standby.set",
+      "errors": [
+        1001,
+        1002,
+        1003
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.3 #13"
+      ],
+      "note": "软删，30 天后对象回收"
+    },
+    {
+      "method": "POST",
+      "path": "/playlists",
+      "auth": "jwt",
+      "group": "playlists",
+      "mqtt": null,
+      "errors": [
+        1001,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #9"
+      ],
+      "note": ""
+    },
+    {
+      "method": "POST",
+      "path": "/playlists/{id}/items",
+      "auth": "jwt",
+      "group": "playlists",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002,
+        2001
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #9"
+      ],
+      "note": ""
+    },
+    {
+      "method": "DELETE",
+      "path": "/playlists/{id}/items/{musicId}",
+      "auth": "jwt",
+      "group": "playlists",
+      "mqtt": null,
+      "errors": [
+        1001,
+        1002
+      ],
+      "status": "existing",
+      "acceptance": [
+        "§10.2 #9"
+      ],
+      "note": ""
+    },
+    {
+      "method": "POST",
+      "path": "/internal/emqx/auth",
+      "auth": "internal",
+      "group": "security",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4107
+      ],
+      "status": "new",
+      "acceptance": [],
+      "note": "EMQX HTTP authn 回调；只校验设备凭据 / JWT，不落日志明文"
+    },
+    {
+      "method": "POST",
+      "path": "/internal/emqx/acl",
+      "auth": "internal",
+      "group": "security",
+      "mqtt": null,
+      "errors": [
+        1001,
+        4107
+      ],
+      "status": "new",
+      "acceptance": [],
+      "note": "按 Topic 精确 ACL；屏端只能 pub 自己 state/ack/presence"
+    }
+  ]
+}

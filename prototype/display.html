@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 显示端原型 V2.3.6（无状态 · 输码 / 待机 / 内容）</title>
+<title>CDS 显示端原型 V2.3.11（无状态 · 输码 / 待机 / 内容 · CO-001）</title>
 <style>
 :root{
   --bg:#000; --fg:#e8ecf2; --muted:#a9b3c2; --accent:#8ab4f8; --surface:#101318;
@@ -117,9 +117,10 @@ body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(
 }
 .article .foot{flex:none;display:flex;justify-content:flex-end;font-size:.68rem;opacity:.55;min-height:1.4em}
 
-/* 板书（只裁切、不滚动） */
+/* 板书（CO-001：装不下则竖向滚动，不裁切、不缩字、不自动降档） */
 .cast{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.cast .paper{max-width:74vw;max-height:100%;overflow:hidden;font-family:var(--font-body);
+.cast .paper{max-width:74vw;max-height:100%;overflow-y:auto;overflow-x:hidden;
+  scrollbar-gutter:stable;font-family:var(--font-body);
   font-size:var(--cast-fs);line-height:var(--cast-lh);white-space:pre-wrap;text-align:left}
 
 /* 系统层 */

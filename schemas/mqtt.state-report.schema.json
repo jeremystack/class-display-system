@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/mqtt.state-report.schema.json",
+  "title": "state.report uplink with 10-field pageMap (CO-001 §2.3)",
+  "description": "旧 7 字段回报兼容：缺失 subPage/subCount/src 时服务端按 subCount=1、src=display 处理。",
+  "type": "object",
+  "required": ["v", "msgId", "ts", "type", "deviceId", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "msgId": { "type": "string", "minLength": 1 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "type": { "const": "state.report" },
+    "deviceId": { "type": "string", "minLength": 1 },
+    "userId": { "type": "string", "minLength": 1 },
+    "sig": { "type": "string", "minLength": 1 },
+    "kid": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "required": ["scene"],
+      "additionalProperties": false,
+      "properties": {
+        "online": { "type": "boolean" },
+        "scene": { "enum": ["standby", "music", "article", "cast"] },
+        "castOverflow": { "type": "boolean" },
+        "casting": { "type": "boolean" },
+        "appVersion": { "type": "string" },
+        "nowPlaying": { "type": "object" },
+        "viewing": { "type": "object" },
+        "layout": {
+          "type": "object",
+          "required": ["availW", "availH", "fontSizePx", "lineHeight", "charsPerLine"],
+          "additionalProperties": false,
+          "properties": {
+            "availW": { "type": "number", "minimum": 0 },
+            "availH": { "type": "number", "minimum": 0 },
+            "fontSizePx": { "type": "number", "minimum": 0 },
+            "lineHeight": { "type": "number", "minimum": 0 },
+            "charsPerLine": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "pageMap": {
+          "type": "object",
+          "required": ["anchor", "unit", "pageIndex", "pageCount", "sectionIndex", "sectionCount", "viewLines"],
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "type": "object",
+              "required": ["verseSn", "charOffset"],
+              "additionalProperties": false,
+              "properties": {
+                "verseSn": { "type": "integer", "minimum": 1 },
+                "charOffset": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "unit": { "type": "string" },
+            "pageIndex": { "type": "integer", "minimum": 1 },
+            "pageCount": { "type": "integer", "minimum": 1 },
+            "sectionIndex": { "type": "integer", "minimum": 1 },
+            "sectionCount": { "type": "integer", "minimum": 1 },
+            "viewLines": { "type": "integer", "minimum": 0 },
+            "subPage": { "type": "integer", "minimum": 1 },
+            "subCount": { "type": "integer", "minimum": 1 },
+            "src": { "enum": ["display", "screen"] }
+          }
+        }
+      }
+    }
+  }
+}

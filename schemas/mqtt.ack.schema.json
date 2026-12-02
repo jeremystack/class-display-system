@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/mqtt.ack.schema.json",
+  "title": "CDS MQTT ack uplink (CO-001)",
+  "type": "object",
+  "required": ["v", "msgId", "ts", "type", "replyTo", "deviceId", "ok", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "msgId": { "type": "string", "minLength": 1 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "type": { "const": "ack" },
+    "replyTo": { "type": "string", "minLength": 1 },
+    "deviceId": { "type": "string", "minLength": 1 },
+    "ok": { "type": "boolean" },
+    "sig": { "type": "string", "minLength": 1 },
+    "kid": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "integer", "minimum": 0 },
+        "note": { "type": "string" },
+        "retryAfterMs": { "type": "integer", "minimum": 0 },
+        "effective": { "type": "object" }
+      }
+    }
+  }
+}

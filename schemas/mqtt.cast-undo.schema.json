@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/mqtt.cast-undo.schema.json",
+  "title": "cast.undo downlink (CO-001 §2.1)",
+  "type": "object",
+  "required": ["v", "msgId", "ts", "type", "to", "castId", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "msgId": { "type": "string", "minLength": 1 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "type": { "const": "cast.undo" },
+    "to": { "type": "string", "pattern": "^(\\*|[A-Za-z0-9_-]+)$" },
+    "castId": { "type": "string", "minLength": 1 },
+    "srvSig": { "type": "string" },
+    "kid": { "type": "string" },
+    "payload": {
+      "type": "object",
+      "required": ["castId", "previousScene"],
+      "additionalProperties": false,
+      "properties": {
+        "castId": { "type": "string", "minLength": 1 },
+        "previousScene": { "enum": ["standby", "music", "article", "cast"] },
+        "previousPayload": { "type": "object" }
+      }
+    }
+  }
+}

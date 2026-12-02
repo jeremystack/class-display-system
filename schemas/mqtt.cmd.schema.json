@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/mqtt.cmd.schema.json",
+  "title": "CDS MQTT downlink cmd envelope (CO-001)",
+  "description": "to 是唯一目标字段；target / all 一律拒绝。device.bindState 走 retained 快照，不要求 to。",
+  "type": "object",
+  "required": ["v", "msgId", "ts", "type", "payload"],
+  "additionalProperties": false,
+  "if": { "properties": { "type": { "const": "device.bindState" } }, "required": ["type"] },
+  "then": {},
+  "else": { "required": ["to"] },
+  "properties": {
+    "v": { "const": 1 },
+    "msgId": { "type": "string", "minLength": 1 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "type": {
+      "enum": [
+        "player.play", "player.pause", "player.resume", "player.seek", "player.stop",
+        "player.volume", "player.track", "player.sync", "player.error",
+        "article.navigate", "article.step", "article.clear",
+        "display.style", "standby.set",
+        "cast.start", "cast.end", "cast.undo",
+        "device.bindState", "device.reload", "device.restart"
+      ]
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^(\\*|[A-Za-z0-9_-]+)$",
+      "not": { "const": "all" }
+    },
+    "payload": { "type": "object" },
+    "styleVersion": { "type": "integer", "minimum": 1 },
+    "castId": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "srvSig": { "type": "string", "minLength": 1 },
+    "kid": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,8 +1,14 @@
 # Class Display System MQTT 通信协议
 
+> **正式修订版 V2.3 / CO-001**：本文件保留 V2.2.38 历史正文，但已由用户代表四方签字的 `docs/变更单-CO-001.md` 覆盖裁决。
+> 凡旧正文与 CO-001 冲突，一律以 CO-001 为准；板书保留 `overflow-y:auto` 滚动裁决，不再回滚为裁切。
+> CO-001 要求补齐 `article.step`、`device.hello`、`cast.undo`、`player.error`、`pageMap` 10 字段、`to` 唯一包络、EMQX authn / ACL 与 outbox 一致性，详见 `docs/变更单-CO-001.md` §3 / §4 / §5。
+> **CO-002 覆盖（2026-11-30）**：首版 EMQX 采用 MQTT over WSS + 内置共享账密，**不部署 HTTP authn 回调、不做按 Topic 精确 ACL、不发每设备独立 MQTT 凭据**；凡本文件提到「目标态上线前硬闸门 / 切到 HTTP authn 后 ACL 才成立 / 共享口令在目标态上线后轮换」的措辞，一律以 `docs/变更单-CO-002.md` 为准。§7 的 R-14 越权风险在共享账密模型下**继续成立**，不是已消除项。
+
 ## 📋 文档信息
 
-- **版本**: V2.2.38（V2.2 基线 + V2.2.1…V2.2.38 订正，见 §9 变更记录）
+- **版本**: V2.3（CO-001 正式修订）
+- **历史版本**: V2.2.38（V2.2 基线 + V2.2.1…V2.2.38 订正，见 §9 变更记录）
 - **更新日期**: 2026-11-29
 - **Broker**: EMQX Cloud
 - **传输**: MQTT 5.0 over WebSocket (WSS)

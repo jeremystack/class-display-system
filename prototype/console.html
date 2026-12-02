@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CDS 控制台原型 V2.3.6（PC / 移动自适应）</title>
+<title>CDS 控制台原型 V2.3.11（PC / 移动自适应 · CO-001）</title>
 <style>
 :root{
   --surface:#0f1115; --raised:#171a21; --raised2:#12151c; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2;
@@ -1494,7 +1494,7 @@ button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
         +(S.cast.active?'<button data-a="endcast" class="ghost">结束板书</button>':'')
         +'<button class="primary castsend" data-a="castsend">'+(S.cast.active?'重发（原地替换）':'发送')+'</button>'
       +'</div>'
-      +'<div style="color:var(--muted);font-size:12px;margin-top:8px">刚开始切到板书时，投屏仍是待机选中的内容；点「发送」或双击内容区才上屏。屏端只裁切、不滚动。</div>'
+      +'<div style="color:var(--muted);font-size:12px;margin-top:8px">刚开始切到板书时，投屏仍是待机选中的内容；点「发送」或双击内容区才上屏。屏端内容超出时可竖向滚动，不会自动缩字。</div>'
       +'</div>';
     bindCast();
   }

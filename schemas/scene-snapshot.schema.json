@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/scene-snapshot.schema.json",
+  "title": "scene_snapshot.payload_json (CO-001 §2.2)",
+  "description": "整份重放必须恢复当前场景、音乐进度/播放态、文章锚点、板书文本；cast 预签名 URL 必须重签。",
+  "type": "object",
+  "required": ["scene", "version", "updatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "scene": { "enum": ["standby", "music", "article", "cast"] },
+    "version": { "type": "integer", "minimum": 1 },
+    "updatedAt": { "type": "integer", "minimum": 0 },
+    "controllerSessionId": { "type": ["string", "null"] },
+    "music": {
+      "type": "object",
+      "required": ["musicId", "positionMs", "isPlaying", "volume", "track", "stage"],
+      "additionalProperties": false,
+      "properties": {
+        "musicId": { "type": "string" },
+        "positionMs": { "type": "integer", "minimum": 0 },
+        "isPlaying": { "type": "boolean" },
+        "volume": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "track": { "enum": ["main", "accompaniment"] },
+        "stage": { "enum": ["none", "bg", "title", "lyric"] }
+      }
+    },
+    "article": {
+      "type": "object",
+      "required": ["volumeId", "chapterSn", "verseSn", "subPage", "subCount"],
+      "additionalProperties": false,
+      "properties": {
+        "volumeId": { "type": "integer", "minimum": 1 },
+        "chapterSn": { "type": "integer", "minimum": 1 },
+        "verseSn": { "type": "integer", "minimum": 1 },
+        "charOffset": { "type": "integer", "minimum": 0 },
+        "subPage": { "type": "integer", "minimum": 1 },
+        "subCount": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "cast": {
+      "type": "object",
+      "required": ["castId", "contentType"],
+      "additionalProperties": false,
+      "properties": {
+        "castId": { "type": "string" },
+        "contentType": { "enum": ["text", "image", "pdf"] },
+        "content": { "type": "string" },
+        "contentUrl": { "type": "string" },
+        "assetId": { "type": "string" }
+      }
+    },
+    "standby": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assetId": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    }
+  }
+}

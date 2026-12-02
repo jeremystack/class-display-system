@@ -1,0 +1,103 @@
+name = "class-display-system"
+main = "worker/index.ts"
+compatibility_date = "2026-11-29"
+account_id = "fa6f7ab575dc3126dd994f0a7fdabe7d"
+
+# 三端 UI 构建产物；/api/* 与 /internal/* 仍由 Worker 处理。
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/internal/*"]
+html_handling = "auto-trailing-slash"
+not_found_handling = "single-page-application"
+
+# Smart Placement：把 Worker 调度到离后端（D1 / EMQX 杭州）更近的 colo。
+# 免费额度内可用；不含 Durable Object。目标是压低「冷 isolate 首次 publish」
+# 到 EMQX 的跨境 RTT 与丢包重传，避免 TLS 握手拖到 3 秒以上。
+[placement]
+mode = "smart"
+
+[vars]
+VITE_API_BASE_URL = "/api/v1"
+EMQX_TOPIC_PREFIX = "cds/v1"
+# strict：上行缺 dev/sig 一律拒绝（验收 §2 #17）；optional 仅隔离联调可显式打开。
+DEV_SIG_MODE = "strict"
+TERMINAL_CONNECTED_LIMIT = "4"
+PRESENCE_STALE_SECONDS = "75"
+BIND_REQUEST_TTL_SECONDS = "60"
+BIND_FAIL_LOCK_SECONDS = "300"
+LOGIN_FAIL_LOCK_SECONDS = "60"
+CAST_UNDO_TTL_SECONDS = "3"
+AUDIO_LEASE_TTL_SECONDS = "3"
+OUTBOX_RETRY_BASE_SECONDS = "3"
+OUTBOX_MAX_ATTEMPTS = "8"
+JWT_ACCESS_TTL_SECONDS = "1800"
+JWT_REFRESH_TTL_SECONDS = "604800"
+# Cloudflare Workers WebCrypto 硬上限 100000 次；超过会抛 NotSupportedError 打挂登录。
+PBKDF2_ITERATIONS = "100000"
+# 控制码 KV 缓存有效期（秒）；控制码长期有效，TTL 只用于回收脏键。
+CONTROL_CODE_CACHE_TTL_SECONDS = "2592000"
+R2_PUBLIC_BASE_URL = "https://r2files.242500.xyz/praise/"
+CF_R2_BUCKET = "jiamingzh"
+R2_ACCOUNT_ID = "fa6f7ab575dc3126dd994f0a7fdabe7d"
+R2_ENDPOINT = "https://fa6f7ab575dc3126dd994f0a7fdabe7d.r2.cloudflarestorage.com"
+EMQX_HOST = "v25c7ec1.ala.cn-hangzhou.emqxsl.cn"
+EMQX_WSS_URL = "wss://v25c7ec1.ala.cn-hangzhou.emqxsl.cn:8084/mqtt"
+R2_STANDBY_PREFIX = "standby/"
+R2_CAST_PREFIX = "cast/"
+STANDBY_PRESIGN_TTL_SECONDS = "300"
+CAST_PRESIGN_TTL_SECONDS = "600"
+MUSIC_LIST_URL = "https://api.top237.top/ry-api/start/zanmei/sgbList"
+MUSIC_DETAIL_URL = "https://api.top237.top/ry-api/start/zanmei/sgb/{id}"
+MUSIC_DOWNLOAD_BASE = "https://oss.top237.top"
+
+# 下列值必须由 Workers secrets / 本地 .dev.vars 注入，禁止写进仓库：
+# JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, REFRESH_TOKEN_PEPPER,
+# CONTROL_CODE_PEPPER, DEVICE_TOKEN_PEPPER,
+# EMQX_USERNAME, EMQX_PASSWORD, SRV_SIG_KEY_ID, SRV_SIG_PRIVATE_KEY,
+# BOOTSTRAP_ADMIN_USERNAME, BOOTSTRAP_ADMIN_PASSWORD, MUSIC_LIST_URL
+# CO-002（2026-11-30）：EMQX_HTTP_AUTHN_SECRET 首版不需要（不做 HTTP authn 回调）。
+#
+# 下行发布通道（EMQX_API_* 三件套，同样走 secrets，不要写这里）：
+#   EMQX_API_URL        = https://<部署域名>:8443/api/v5   （带不带 /api/v5 都可，代码会归一）
+#   EMQX_API_APP_ID     = EMQX Cloud 控制台的 API Key App ID
+#   EMQX_API_APP_SECRET = 对应 App Secret（Basic 认证，不是 Bearer）
+# 三者齐备时 `createPublisher()` 优先走 HTTP API（单次往返，实测 ~0.3s），
+# 并与 `EMQX_WSS_URL` 组成 ChainPublisher：HTTP 失败自动回落 WSS，投屏不中断。
+# 注意 EMQX Cloud 的 API 若开了「访问白名单」，需放行 Cloudflare 出口；否则会
+# 返回空体 403（`/health.publisher` 仍显示 http+wss，但每条下行都会回落 WSS）。
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cds-dev"
+database_id = "cff02644-202c-4b45-a9dc-b000a0df60b8"
+
+# 控制码读缓存（CO-002 §2 / R-16）。启用步骤：
+#   1) npx wrangler kv namespace create CONTROL_CODES
+#   2) 把返回的 id 填到下面，取消整段注释
+#   3) npx wrangler deploy
+# 未启用时 `controlCodeCacheMode()` 返回 d1，全链路回落数据库，功能不变。
+[[kv_namespaces]]
+binding = "CONTROL_CODES"
+id = "d692194fb3b840da9817a5e02931601b"
+preview_id = ""
+
+[[r2_buckets]]
+binding = "R2_ASSETS"
+bucket_name = "jiamingzh"
+preview_bucket_name = "jiamingzh-preview"
+
+# outbox 消费：Queue 消息只带事件 id，具体载荷从 D1 读取。
+[[queues.producers]]
+binding = "OUTBOX_QUEUE"
+queue = "cds-outbox-dev"
+
+[[queues.consumers]]
+queue = "cds-outbox-dev"
+max_batch_size = 10
+max_batch_timeout = 1
+max_retries = 2
+
+[triggers]
+# 每分钟重投 pending / 对账 / 清理过期撤销令牌。
+crons = ["*/1 * * * *"]

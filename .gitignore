@@ -5,6 +5,7 @@ tmp/
 # 依赖与构建产物
 node_modules/
 dist/
+dist-worker/
 build/
 .wrangler/
 .output/
@@ -26,3 +27,9 @@ build/
 
 # 本地工作区数据（不属仓库内容）
 .workbuddy/
+
+# 本地预览沙箱与客户端产物（由脚本生成，不入库）
+preview/
+preview-app/
+worker.bundle.mjs
+*.genie

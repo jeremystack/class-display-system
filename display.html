@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDS 显示端原型 V2.3.11（无状态 · 输码 / 待机 / 内容 · CO-001）</title>
+<style>
+:root{
+  --bg:#000; --fg:#e8ecf2; --muted:#a9b3c2; --accent:#8ab4f8; --surface:#101318;
+  --font-ui:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:"Songti SC","Noto Serif SC",serif;
+  --art-fs:72px; --art-lh:1.75; --cast-fs:72px; --cast-lh:1;
+  --scrim:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.62));
+}
+body.day{
+  --bg:#faf5ea; --fg:#1f232b; --muted:#5b6270; --accent:#1d4ed8; --surface:#fffdf8;
+  --scrim:linear-gradient(180deg,rgba(255,252,244,.10),rgba(255,250,240,.26));
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;touch-action:manipulation;transition:background .2s ease,color .2s ease}
+.view{position:fixed;inset:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+#content[hidden]{display:none}
+
+/* ── 输码态 ── */
+#entry{align-items:center;justify-content:center;text-align:center;padding:6vh 6vw}
+.entry-inner{width:min(520px,88vw)}
+/* 接管确认（V2.3.7）：首次接管不直接进内容态，等控制端点「允许」 */
+.bindwait{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:60}
+.bindwait[hidden]{display:none}
+.bw-card{background:#12161d;border:1px solid #2a3140;border-radius:14px;padding:26px 30px;text-align:center;color:#e8eef8;width:min(430px,86vw)}
+.bw-card b{font-size:1.05rem;font-weight:600}
+.bw-card p{color:#9aa3b2;font-size:.85rem;line-height:1.75;margin:.7rem 0 1.1rem}
+.bw-card .cd{color:#8ab4f8;font-variant-numeric:tabular-nums}
+.bw-dots{display:flex;justify-content:center;gap:6px;margin:0 auto 10px}
+.bw-dots i{width:7px;height:7px;border-radius:50%;background:#8ab4f8;opacity:.25;animation:bwp 1.2s infinite}
+.bw-dots i:nth-child(2){animation-delay:.2s}
+.bw-dots i:nth-child(3){animation-delay:.4s}
+@keyframes bwp{0%,100%{opacity:.2}50%{opacity:1}}
+.bw-card button{font:inherit;font-size:.85rem;color:#e8eef8;background:transparent;border:1px solid #2a3140;border-radius:9px;padding:7px 16px;cursor:pointer}
+.bw-card button:hover{border-color:#8ab4f8}
+.entry-inner h1{font-size:1.6rem;margin:0 0 .4rem;font-weight:600;letter-spacing:.05em}
+.entry-inner p{color:var(--muted);margin:0 0 2rem;font-size:.9rem;line-height:1.7}
+.digits{display:flex;gap:12px;justify-content:center;margin-bottom:1.4rem}
+.digits input{width:min(62px,12vw);height:min(88px,17vw);text-align:center;font:600 min(2.4rem,7vw)/1 ui-monospace,Menlo,monospace;
+  color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent);border:2px solid color-mix(in srgb,var(--fg) 22%,transparent);
+  border-radius:12px;outline:none}
+.digits input:focus{border-color:var(--accent);background:color-mix(in srgb,var(--fg) 10%,transparent)}
+button.go{font:600 1.05rem/1 var(--font-ui);padding:1rem 3rem;border-radius:999px;border:none;background:var(--accent);color:#06101f;cursor:pointer;min-height:52px}
+.err{color:#d94848;font-size:.85rem;min-height:1.4rem;margin-top:1rem}
+.reset-hint{position:absolute;right:18px;bottom:14px;font-size:12px;color:color-mix(in srgb,var(--fg) 30%,transparent)}
+
+/* ── 内容态 ── */
+#content{padding:5vh 5vw;min-height:0}
+
+/* 待机 */
+.standby{position:absolute;inset:0;overflow:hidden}
+.standby .bgimg{position:absolute;inset:0;background-position:center;background-repeat:no-repeat}
+.standby .scrim{position:absolute;inset:0;background:var(--scrim)}
+.standby .idle{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted)}
+.idlecard{display:flex;flex-direction:column;align-items:center;padding:3.2vh 4.2vw;border-radius:22px}
+body.day .idlecard{background:rgba(255,253,247,.82);box-shadow:0 10px 40px rgba(120,100,60,.12)}
+.idle .room{font-size:1.35rem;color:var(--fg);letter-spacing:.12em}
+.idle .clock{font:300 4.2rem/1.2 ui-monospace,Menlo,monospace;margin:2vh 0 1vh;color:var(--fg);opacity:.9}
+.idle .wait{font-size:.8rem;letter-spacing:.14em;color:var(--muted)}
+.idle .hint{margin-top:1.6vh;font-size:.72rem;line-height:1.6;letter-spacing:.06em;color:var(--muted);max-width:min(46rem,80vw);text-align:center}
+/* 黑屏：Jeremyzh 2026-11-28 16:52 裁决——白天/夜间两主题下恒纯黑，
+   不引主题变量、不被 body.day 覆盖，且该分支不渲染任何文字 */
+.standby .black{position:absolute;inset:0;background:#000}
+
+/* 音乐 */
+.music{position:absolute;inset:0;padding:6vh 4vw 9vh;display:flex;flex-direction:column;align-items:center;text-align:center}
+.music .t{font-size:1.5rem;font-weight:600;letter-spacing:.04em}
+.music .sub{color:var(--muted);font-size:.8rem;margin-top:.5rem}
+/* 歌名上滚进入歌词：只在「歌名卡 → 歌词」这一刻播一次 */
+.music .mroll{position:absolute;left:0;right:0;top:30vh;text-align:center;pointer-events:none;z-index:5}
+.music .mroll .rt{font-size:1.4rem;font-weight:600;letter-spacing:.04em;color:var(--fg)}
+@keyframes rollUp{ 0%{transform:translateY(0) scale(1);opacity:1} 55%{opacity:.85} 100%{transform:translateY(-34vh) scale(.62);opacity:0} }
+@keyframes lyrIn{ from{transform:translateY(26px)} to{transform:none} }
+.music.rolling .mroll{animation:rollUp .95s cubic-bezier(.33,.72,.2,1) forwards}
+.music.rolling .lyrics{animation:lyrIn .95s cubic-bezier(.33,.72,.2,1) both}
+.music.titlecard{justify-content:center}
+.music.titlecard .mcard{animation:cardIn .28s ease both}
+@keyframes cardIn{ from{transform:translateY(10px)} to{transform:none} }
+.lyrics{flex:1;min-height:0;width:100%;overflow:hidden;position:relative;margin-top:3vh;display:flex;align-items:center;justify-content:center}
+.lyrics .track{position:absolute;left:0;right:0;top:0;transition:transform .35s ease;will-change:transform}
+.lyric{font-size:var(--lyr-fs,56px);line-height:var(--art-lh);color:color-mix(in srgb,var(--fg) 32%,transparent);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+.lyric.cur{color:var(--accent)}
+/* 歌名卡：点播放后、歌词第一行出现前，居中放大显示歌名（甲-3） */
+.mcard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:6vh 4vw}
+.mcard .name{font-weight:700;letter-spacing:.02em;line-height:1.25;white-space:nowrap;color:var(--fg)}
+.mcard .sub2{margin-top:3vh;color:color-mix(in srgb,var(--fg) 62%,transparent);font-size:clamp(14px,1.15rem,22px);letter-spacing:.08em}
+.progress{position:absolute;left:5vw;right:5vw;bottom:4vh;height:4px;background:color-mix(in srgb,var(--fg) 16%,transparent);border-radius:99px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s linear}
+
+/* 文章（按容量分页） */
+.article{position:absolute;inset:0;padding:5vh 5vw;display:flex;flex-direction:column}
+.article .head{color:var(--muted);font-size:.8rem;letter-spacing:.06em;margin-bottom:2.2vh;flex:none}
+.article .head b{color:var(--fg);font-size:1rem;margin-right:.8rem}
+.article .body{flex:1;min-height:0;overflow:hidden;position:relative;padding-left:1em;margin-left:-1em;
+  font-family:var(--font-body);font-size:var(--art-fs);line-height:var(--art-lh);text-align:left}
+.article .body p{margin:0 0 1.1em;position:relative}
+.article .body .sn{color:var(--muted);font-size:.6em;font-family:var(--font-ui);line-height:1;position:absolute;right:100%;top:.34em;margin-right:.14em}
+.article .body p .ln{display:block;white-space:nowrap;overflow:hidden}
+.article .body p .ln.cont{padding-left:0}   /* 换行行与首行齐左：不悬挂缩进 */
+/* 窄屏（竖屏/小屏）：左侧留给节号的空间不足 1 字，节号改行内，避免被屏幕边缘裁掉；
+   换行行仍与首行齐左 */
+@media (max-width:640px){
+  .article .body{padding-left:0;margin-left:0}
+  .article .body .sn{position:static;margin-right:.22em;font-size:.5em;vertical-align:.32em}
+  /* 窄屏不再按 cpl 硬切行：交给浏览器自然折行，节号与首行同行、换行齐左 */
+  .article .body p .ln{display:inline;white-space:normal;overflow:visible}
+}
+.article .foot{flex:none;display:flex;justify-content:flex-end;font-size:.68rem;opacity:.55;min-height:1.4em}
+
+/* 板书（CO-001：装不下则竖向滚动，不裁切、不缩字、不自动降档） */
+.cast{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.cast .paper{max-width:74vw;max-height:100%;overflow-y:auto;overflow-x:hidden;
+  scrollbar-gutter:stable;font-family:var(--font-body);
+  font-size:var(--cast-fs);line-height:var(--cast-lh);white-space:pre-wrap;text-align:left}
+
+/* 系统层 */
+#sys{position:fixed;left:0;right:0;bottom:0;padding:.7rem 1rem;background:rgba(20,22,28,.92);border-top:1px solid rgba(255,255,255,.12);
+  font-size:.8rem;color:#ffd9a0;display:none;z-index:50}
+#sys.show{display:block}
+#sys.bad{background:rgba(58,20,20,.94);color:#ffd7d7}
+
+/* 隐藏退出热区 */
+#exit-hot{position:fixed;right:0;bottom:0;width:88px;height:88px;z-index:20;background:transparent;touch-action:none}
+#exit-hot[hidden]{display:none}
+#exit-dlg{position:fixed;inset:0;z-index:60;background:rgba(8,10,14,.72);display:flex;align-items:center;justify-content:center}
+#exit-dlg[hidden]{display:none}
+#exit-dlg .dlg{background:#171b22;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:2rem 2.2rem;max-width:min(460px,86vw);text-align:center;color:#e8ecf2}
+#exit-dlg h2{margin:0 0 .6rem;font-size:1.15rem;font-weight:600}
+#exit-dlg p{margin:0 0 1.6rem;color:#a9b3c2;font-size:.9rem;line-height:1.7}
+#exit-dlg .row{display:flex;gap:.8rem;justify-content:center}
+#exit-dlg button{font:600 .95rem/1 var(--font-ui);padding:.8rem 1.6rem;border-radius:10px;border:1px solid rgba(255,255,255,.22);
+  background:transparent;color:#e8ecf2;cursor:pointer;min-height:48px}
+#exit-dlg button.danger{border-color:#a33;background:#3a1414;color:#ffd7d7}
+/* 三击改码弹层（V2.2.5）：切换控制端用；可取消 */
+#rebind{position:fixed;inset:0;z-index:70;background:rgba(8,10,14,.82);display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(2px)}
+#rebind[hidden]{display:none}
+#rebind .rbdlg{background:#171b22;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:2rem 2.2rem 1.6rem;
+  width:min(560px,92vw);text-align:center;color:#e8ecf2;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+#rebind h2{margin:0 0 .5rem;font-size:1.15rem;font-weight:600}
+#rebind p{margin:0 0 1.4rem;color:#a9b3c2;font-size:.88rem;line-height:1.65}
+#rebind .rdigits{display:flex;gap:10px;justify-content:center;margin-bottom:1rem}
+#rebind .rdigits input{width:min(56px,11vw);height:min(76px,15vw);text-align:center;
+  font:600 min(2rem,6vw)/1 ui-monospace,Menlo,monospace;color:#e8ecf2;
+  background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.22);border-radius:12px;outline:none}
+#rebind .rdigits input:focus{border-color:var(--accent);background:rgba(255,255,255,.1)}
+#rebind .rerr{color:#ff9a9a;font-size:.82rem;min-height:1.3rem;margin-bottom:.9rem}
+#rebind .rrow{display:flex;gap:.8rem;justify-content:center}
+#rebind button{font:600 .95rem/1 var(--font-ui);padding:.85rem 1.7rem;border-radius:10px;
+  border:1px solid rgba(255,255,255,.22);background:transparent;color:#e8ecf2;cursor:pointer;min-height:48px}
+#rebind button.ok{border-color:var(--accent);background:var(--accent);color:#06101f}
+/* 全屏切换时的一行提示（1.2s 自动消失，不打断） */
+#dbg{position:fixed;right:10px;top:10px;font:11px/1.5 ui-monospace,monospace;color:rgba(255,255,255,.45);text-align:right;display:none}
+#dbg.show{display:block}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <section class="view" id="entry">
+    <div class="entry-inner">
+      <h1>教室显示</h1>
+      <p>请输入控制台上的 6 位控制码<br>（首次使用一次，之后开机自动连上）</p>
+      <div class="digits" id="digits">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+      </div>
+      <button class="go" id="go">确认</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="bindwait" id="bindwait" hidden>
+      <div class="bw-card">
+        <div class="bw-dots"><i></i><i></i><i></i></div>
+        <b>已请求接管</b>
+        <p>请在<b style="color:#e8eef8">控制台</b>上点「允许接管」<br>
+           倒计时 <span class="cd" id="bwLeft">60</span> 秒，超时自动取消</p>
+        <button type="button" id="bwCancel">取消</button>
+      </div>
+    </div>
+    <span class="reset-hint" id="resetHint">长按 3 秒清除本地码</span>
+  </section>
+
+  <section class="view" id="content" hidden></section>
+
+  <div id="exit-hot" hidden aria-hidden="true"></div>
+  <div id="exit-dlg" hidden role="dialog" aria-modal="true">
+    <div class="dlg">
+      <h2>确定解除本屏接管？</h2>
+      <p>解除后需重新输入控制码。</p>
+      <div class="row"><button id="exit-no" type="button">取消</button><button id="exit-yes" type="button" class="danger">解除接管</button></div>
+    </div>
+  </div>
+  <div id="rebind" hidden role="dialog" aria-modal="true" aria-labelledby="rbTitle">
+    <div class="rbdlg">
+      <h2 id="rbTitle">输入新的控制码</h2>
+      <p>把这台屏幕切换到另一台控制端。不想换就点「取消」，屏幕保持现状。</p>
+      <div class="rdigits" id="rdigits">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+        <input inputmode="numeric" maxlength="1" autocomplete="off">
+      </div>
+      <div class="rerr" id="rerr"></div>
+      <div class="rrow">
+        <button type="button" id="rbCancel">取消</button>
+        <button type="button" class="ok" id="rbOk">切换</button>
+      </div>
+    </div>
+  </div>
+  <div id="sys"></div>
+  <div id="dbg"></div>
+</div>
+<script>window.__CDS_ROLE__="display";</script>
+<script type="module" src="/src/device-bridge.js"></script>
+<script type="module" src="/src/display.js"></script>
+</body>
+</html>

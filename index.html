@@ -1,6 +1,767 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<title>Class Display System</title>
-<meta http-equiv="refresh" content="0;url=/prototype/">
-<link rel="canonical" href="https://cds.242500.xyz/prototype/">
-</head><body><p><a href="/prototype/">进入控制台原型 →</a></p></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDS 控制台原型 V2.3.11（PC / 移动自适应 · CO-001）</title>
+<style>
+:root{
+  --surface:#0f1115; --raised:#171a21; --raised2:#12151c; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2;
+  --brand:#2563eb; --accent:#8ab4f8; --ok:#22c55e; --off:#6b7280; --warn:#d97706; --danger:#dc2626;
+  --shadow:0 10px 28px rgba(0,0,0,.45);
+}
+body.day{
+  --surface:#f6f1e7; --raised:#fffdf7; --raised2:#fbf7ee; --border:#e3d9c6; --text:#232732; --muted:#6d7480;
+  --brand:#2563eb; --accent:#1d4ed8; --ok:#15803d; --off:#9aa0aa; --warn:#b45309; --danger:#b91c1c;
+  --shadow:0 10px 28px rgba(60,50,30,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--surface);color:var(--text);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:var(--raised2);border:1px solid var(--border);border-radius:9px;padding:6px 12px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--brand)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.ghost{background:transparent}
+input,select,textarea{font:inherit;color:inherit;background:var(--raised2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;min-height:34px}
+h1,h2,h3{margin:0;font-weight:600}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
+
+/* ── 顶栏 ── */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--raised);flex:0 0 auto}
+.brand{font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.brand small{color:var(--muted);font-weight:500;margin-left:6px;font-size:12px}
+.term{display:flex;align-items:center;gap:10px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--raised2)}
+.term .grp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.term .grp em{font-style:normal;color:var(--muted)}
+.term .grp b{color:var(--text);font-variant-numeric:tabular-nums;font-size:13px}
+.term .ic{font-size:12px;color:var(--muted)}
+.term .dot{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+.term .dot.on{background:var(--ok)}
+.term .sep{width:1px;height:16px;background:var(--border)}
+.tipwrap{position:relative}
+.tipwrap .tip{position:absolute;top:calc(100% + 8px);right:0;z-index:30;background:var(--raised);color:var(--text);
+  border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-width:230px;box-shadow:var(--shadow);
+  display:none;font-size:12px;font-weight:400;line-height:1.6;text-align:left}
+.tipwrap:hover .tip,.tipwrap:focus-within .tip{display:block}
+.tip .trow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+.tip .trow button{min-height:28px;padding:2px 8px;font-size:12px}
+.tip b.big{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:4px;display:block;margin:2px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--border);border-radius:10px;background:var(--raised2);cursor:default;min-height:34px}
+.chip .lab{color:var(--muted);font-size:12px}
+.chip b{font:600 15px/1 ui-monospace,Menlo,monospace;letter-spacing:2px;color:var(--text)}
+.chip.masked b{letter-spacing:3px;color:var(--muted)}
+/* 当前账号 */
+.chip.userchip{gap:7px;cursor:default}
+.chip.userchip .avatar{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;letter-spacing:0}
+.chip.userchip .uname{color:var(--text);font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.userchip .role{font-size:11px;color:var(--muted);border-left:1px solid var(--border);padding-left:8px}
+.seg{display:inline-flex;gap:3px;padding:3px;background:var(--raised2);border:1px solid var(--border);border-radius:10px}
+.seg button{border:none;background:transparent;min-height:28px;padding:3px 10px;border-radius:7px;color:var(--muted);font-size:12px}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.smallbtn{min-height:28px;padding:2px 9px;font-size:12px}
+.spacer{margin-left:auto}
+.hdr-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+/* ── Tab ── */
+.tabs{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid var(--border);flex:0 0 auto}
+.tabs .seg button{font-size:14px;padding:6px 20px;min-height:34px}
+.tabs .hint{margin-left:auto;color:var(--muted);font-size:12px}
+
+/* ── 主体 ── */
+.main{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14px 16px;min-height:0;overflow:hidden}
+.pick{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--raised);border:1px solid var(--border);border-radius:14px;width:100%}
+.pickhead{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
+.pickhead .ptitle{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden}
+.iconbtn{min-height:28px;padding:2px 8px;border-radius:8px;background:transparent;border:1px solid var(--border);font-size:13px;line-height:1}
+.picksearch{padding:0 10px 8px}
+.picksearch input{width:100%;min-height:30px;font-size:13px}
+.pickbody{flex:1;overflow:auto;padding:0 18px 12px 10px;min-height:0}
+.group{margin-bottom:12px}
+.gh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:6px 0}
+ol.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+ol.items li{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--raised2);cursor:pointer;font-size:13px}
+ol.items li:hover{border-color:var(--brand)}
+ol.items li.active{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,var(--raised2))}
+ol.items li .idx{width:16px;color:var(--muted);font:600 11px ui-monospace,monospace;flex:none}
+ol.items li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.items li .m{font-size:11px;color:var(--muted);flex:none}
+ol.items li .mv{display:flex;gap:2px;flex:none;opacity:.55}
+ol.items li:hover .mv{opacity:1}
+ol.items li .mv button{min-height:22px;padding:0 5px;font-size:11px;background:transparent}
+.add{width:100%;margin-top:4px;border-style:dashed;color:var(--muted);font-size:13px;min-height:32px}
+.empty{color:var(--muted);font-size:12px;padding:10px 4px}
+
+/* 预选列表：不再提供「收起」按钮 —— 收起后左栏会空出一条 48px 的空白槽，
+   既不美观也没有信息量；列表该常驻就常驻。移动端由底部「预选」按钮开合蒙版。 */
+/* PC：列表右边框上的搜索图标（未收起时也在边上） */
+.pick .bordersearch{position:absolute;right:-14px;top:20px;z-index:5;width:28px;height:28px;border-radius:50%;
+  background:var(--raised);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px}
+.pick .bordersearch:hover{border-color:var(--brand)}
+
+/* ── 舞台 ── */
+.stage{min-width:0;min-height:0;display:flex;flex-direction:column}
+.card{background:var(--raised);border:1px solid var(--border);border-radius:14px;padding:14px;min-height:0;display:flex;flex-direction:column;flex:1}
+.stagehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:10px}
+.stagehead b{color:var(--text);font-size:15px}
+.badge{font-size:11px;border:1px solid var(--border);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.badge.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* 待机 */
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;align-content:flex-start}
+.thumb{position:relative;width:132px;height:76px;border-radius:10px;border:2px solid var(--border);background:#000;background-size:cover;background-position:center;padding:0;overflow:hidden;flex:none}
+.thumb.active{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 30%,transparent)}
+.thumb .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 6px;text-align:left}
+.thumb.black{background:#000}
+.thumb.black .cap{background:transparent;color:#cfd6e2}
+.thumb .del{position:absolute;right:4px;top:4px;width:20px;height:20px;min-height:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:11px;line-height:1;padding:0;display:none}
+.pickedit .thumb .del{display:block}
+.thumb.addimg{background:var(--raised2);border-style:dashed;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.25;cursor:pointer}
+.fitrow{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sbnote{margin-top:14px;padding-top:6px;color:var(--muted);font-size:12px;line-height:1.7}
+.preview{margin-top:14px;border:1px dashed var(--border);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;color:var(--muted);font-size:12px}
+.preview .mini{width:160px;height:90px;border-radius:8px;background:#000 center/cover no-repeat;border:1px solid var(--border);flex:none;display:flex;align-items:center;justify-content:center;color:#8b93a2;font-size:10px}
+
+/* 音乐 */
+.mhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mhead b{font-size:18px}
+.mhead span{color:var(--muted);font-size:12px}
+.lyricbox{position:relative;flex:1;min-height:0;overflow:hidden;margin:12px 0 0;padding:0 4px;display:flex;flex-direction:column;gap:2px;scroll-behavior:smooth}
+.lyricbox .ly{font-size:16px;line-height:1.9;color:var(--muted);padding:1px 8px;border-radius:7px;transition:color .18s,background .18s}
+.lyricbox .ly.cur{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:600}
+.lyricbox .ly.past{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+.mhead b.mtitle{cursor:pointer;border-bottom:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);padding-bottom:1px}
+.mhead b.mtitle:hover{color:var(--accent)}
+.mhead .mtip{font-size:11px;color:var(--muted)}
+/* 打点 / 编辑模式 */
+.editly{flex:1;min-height:0;overflow:auto;margin:10px 0 0;border:1px solid var(--border);border-radius:10px;
+  background:var(--raised2);padding:8px}
+.editly .hint2{font-size:11px;color:var(--muted);line-height:1.7;padding:2px 4px 8px}
+.editly .row{display:flex;align-items:center;gap:5px;padding:5px 2px;border-bottom:1px solid var(--border)}
+.editly .row:last-child{border-bottom:none}
+.editly .row.on{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px}
+.editly .no{font:11px ui-monospace,Menlo,monospace;color:var(--muted);min-width:16px;text-align:right;opacity:.7}
+.editly .tm{font:12px ui-monospace,Menlo,monospace;color:var(--muted);min-width:56px;text-align:right}
+.editly .row.on .tm{color:var(--accent);font-weight:700}
+.editly .tap{min-height:28px;padding:0 8px;font-size:12px;border-radius:7px;border:1px solid var(--border);background:var(--raised)}
+.editly .tap:hover{border-color:var(--accent);color:var(--accent)}
+.editly .adj{display:inline-flex;gap:2px}
+.editly .adj button{min-height:26px;min-width:34px;padding:0 4px;font-size:11px}
+.editly input{flex:1;min-width:80px;min-height:28px;font-size:13px}
+.editly .del{min-height:26px;min-width:28px;padding:0 5px;font-size:12px}
+.editly .foot{display:flex;gap:8px;align-items:center;padding:8px 2px 2px}
+.editmode .lyricbox{display:none}
+.musicbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 4px;border-top:1px solid var(--border);background:var(--raised);flex-wrap:wrap}
+.track{flex:1;min-width:120px;height:6px;border-radius:999px;background:var(--border);position:relative;cursor:pointer}
+.track .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--brand);border-radius:999px}
+.track .knob{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;border:1px solid var(--border);transform:translateX(-7px)}
+.tnum{font:12px ui-monospace,monospace;color:var(--muted);min-width:44px;text-align:center}
+.playbtn{min-width:64px;background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* 文章 */
+.arthead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.remotehint{font-size:12px;color:var(--muted);border-left:1px solid var(--border);padding-left:9px;font-variant-numeric:tabular-nums}
+.arthead b{font-size:16px}
+.arthead span{color:var(--muted);font-size:12px}
+.artbody{position:relative;flex:1;min-height:0;overflow:auto;padding:2px 2px 6px;scroll-behavior:smooth}
+.artbody p{margin:0 0 10px;padding:6px 10px;border-left:3px solid transparent;border-radius:0 8px 8px 0;line-height:1.9;cursor:pointer;color:color-mix(in srgb,var(--text) 78%,transparent)}
+.artbody p .sn{color:var(--muted);font-size:12px;margin-right:8px;font-family:ui-monospace,monospace}
+.artbody p.cur{border-left-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--text);font-weight:600}
+.artbar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 4px;border-top:1px solid var(--border);background:var(--raised)}
+.artbar .sendb{margin-left:auto}
+.castsend{margin-left:auto}
+.smallbtn .ls{display:none}
+.stepper{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:9px;padding:2px 4px;background:var(--raised2)}
+.stepper .lab{font-size:12px;color:var(--muted);padding:0 4px}
+.stepper button{min-height:26px;min-width:26px;padding:0 6px;border-radius:7px;font-size:14px;line-height:1}
+.stepper .val{min-width:52px;text-align:center;font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+/* m→n 的输入框与「字号」那枚 stepper 同款：无边框、等宽数字、居中 */
+.stepper input.val{width:46px;min-width:46px;min-height:26px;padding:0 2px;border:none;background:transparent;
+  color:var(--text);text-align:center;font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.stepper input.val:focus{outline:2px solid var(--brand);outline-offset:1px;border-radius:6px}
+
+/* 阅读条（V2.2 第三轮）：音乐与文章同一位置、同一样式 —— 内容区顶部 */
+.readbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px;padding:6px 9px;
+  border:1px solid var(--border);border-radius:10px;background:var(--raised2);font-size:12px;color:var(--muted)}
+.readbar .tips{margin-left:auto;color:var(--muted);font-size:11px;line-height:1.5}
+ol.items li .abbr{flex:none;color:var(--muted);font:11px/1.4 ui-monospace,monospace;letter-spacing:.2px}
+
+/* 添加经文（V2.2 第三轮）：左 1/3 书卷 · 右 2/3 章号 */
+.vbody{display:grid;grid-template-columns:1fr 2fr;min-height:0;flex:none;border-top:1px solid var(--border);
+  /* V2.2.4：高度按左栏「5 列 × 14 行（66 卷）」定死；右栏章号多了在自己格子里滚。
+     必须 flex:none —— 原 flex:1 会让它按自由空间长到 sheet 上限，左栏一变高窗口就又抖了 */
+  height:min(612px, calc(88vh - 84px))}
+.vcol{display:flex;flex-direction:column;min-height:0;min-width:0}
+.vcol + .vcol{border-left:1px solid var(--border)}
+.vsearch{padding:8px;border-bottom:1px solid var(--border);background:var(--raised);flex:none}
+.vsearch input{width:100%;min-height:32px;font-size:13px}
+.vlist{flex:1;overflow:auto;padding:6px;min-height:0}
+.vlist .b{display:block;width:100%;text-align:left;border:none;background:transparent;min-height:34px;
+  padding:4px 8px;border-radius:8px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vlist .b.on{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--text);font-weight:600}
+.vlist .b .cn{font-size:11px;color:var(--muted);margin-left:4px}
+/* 66 卷：单/双字简写 + 流式布局（一屏排完、不出现滚动条）；全名与常见别名仍可搜 */
+/* 一律等宽格子：单字（创）与双字（撒上）同宽，行/列都对得齐，与右侧章号网格同观感 */
+.vlist.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  padding:8px;align-content:flex-start;overflow:auto}
+.vlist.flow .b{display:flex;align-items:center;justify-content:center;width:auto;min-width:0;height:34px;min-height:34px;
+  padding:0 2px;border:1px solid var(--border);background:var(--raised2);border-radius:8px;
+  font-size:13px;letter-spacing:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.vlist.flow .b:hover{border-color:var(--brand);color:var(--text)}
+.vlist.flow .b.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.vlist.flow .b .cn{display:none}
+.chgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;padding:2px}
+.chgrid button{min-height:34px;padding:0;border-radius:8px;font:12px ui-monospace,monospace;background:var(--raised2)}
+.chgrid button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.vfoot{padding:8px 14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* 板书 */
+.casthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:8px}
+.casthead b{color:var(--text);font-size:15px}
+.castarea{flex:1;min-height:0;display:flex;flex-direction:column}
+.castarea textarea{flex:1;min-height:140px;resize:none;font:16px/1.8 system-ui;padding:12px}
+.castbar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 4px;border-top:1px solid var(--border);background:var(--raised)}
+
+/* ── 浮层 / 模态 ── */
+.mask{position:fixed;inset:0;background:rgba(4,6,10,.55);z-index:35;display:none}
+.mask.show{display:block}
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,6,10,.45)}
+.modal[hidden]{display:none}
+.modal .sheet{width:min(940px,96vw);max-height:88vh;background:var(--raised);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.sheethead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sheethead b{font-size:15px}
+.sheethead .close{margin-left:auto;min-height:30px;padding:2px 10px}
+.sheethead input{flex:1;min-width:180px;max-width:420px}
+/* V2.2.4：弹窗高度固定——切歌本/搜索时不再忽高忽低 */
+.sheetbody{display:grid;grid-template-columns:20% minmax(0,1fr);min-height:0;flex:none;
+  /* flex:none 必须——原来 flex:1 的 basis:0 会盖掉 height，列表就按内容高矮抖 */
+  --srow:34px;--shead:28px;height:calc(var(--srow)*10 + var(--shead) + 12px)}
+.bookcol{border-right:1px solid var(--border);padding:8px 6px;overflow:auto;background:var(--raised2);scrollbar-width:none}
+.bookcol::-webkit-scrollbar{display:none}
+.bookcol button{width:100%;text-align:left;border:none;background:transparent;min-height:34px;padding:6px 8px;border-radius:8px;color:var(--muted);font-size:13px}
+.bookcol button[aria-pressed="true"]{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--text);font-weight:600}
+.songcol{overflow:auto;padding:6px 8px;min-height:0;position:relative}
+.songcol .addhead{position:sticky;top:0;z-index:1;height:var(--shead);box-sizing:border-box;
+  display:flex;align-items:center;padding:0 8px;margin:0;background:var(--raised);
+  font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+.songrow{display:flex;align-items:center;gap:10px;height:var(--srow);min-height:var(--srow);
+  padding:0 8px;border-bottom:1px solid var(--border);font-size:13px}
+.songrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.songrow .abbr{color:var(--muted);font-family:ui-monospace,monospace;font-size:12px;margin-right:6px}
+.songrow .dur{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.songrow .op{min-width:30px;min-height:26px;padding:0 7px;font-size:14px;line-height:1;border-radius:7px}
+.songrow .op.on{background:color-mix(in srgb,var(--danger) 14%,transparent);border-color:color-mix(in srgb,var(--danger) 45%,var(--border));color:var(--danger)}
+.sheetfoot{padding:9px 14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* 二次确认（危险操作） */
+button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+button.danger:hover{border-color:var(--danger);filter:brightness(1.08)}
+.cfbody{padding:16px 16px 4px;font-size:13px;line-height:1.75}
+.cfbody .sub{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.65}
+.cfbody .quote{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--raised2);
+  border:1px solid var(--border);font-size:12px;color:var(--muted);max-height:132px;overflow:auto;word-break:break-word}
+.cffoot{padding:12px 16px 16px;display:flex;gap:8px;justify-content:flex-end}
+
+/* 曲库 / 数据源 */
+.libmeta{padding:7px 14px;border-bottom:1px solid var(--border);background:var(--raised2);
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.libmeta .k{color:var(--text)}
+.libmeta .dotsep{width:1px;height:14px;background:var(--border)}
+.libbody{flex:none;height:min(58vh,440px);min-height:180px;overflow:auto;padding:6px 10px}
+.librow{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border);font-size:13px}
+.librow:hover{background:color-mix(in srgb,var(--brand) 7%,transparent);border-radius:8px}
+.librow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.librow .nm .abbr{color:var(--muted);font:11px/1.4 ui-monospace,monospace;margin-right:6px}
+.librow .meta{color:var(--muted);font-size:11px;flex:none;font-variant-numeric:tabular-nums}
+.librow .acts{display:flex;gap:4px;flex:none;opacity:.6}
+.librow:hover .acts{opacity:1}
+.librow .acts button{min-height:26px;min-width:28px;padding:0 7px;font-size:12px;border-radius:7px}
+.srcbadge{flex:none;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.r2tag{font-size:10px;line-height:1.5;padding:1px 5px;border-radius:999px;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--border))}
+.noaud{font-size:10px;color:var(--muted);opacity:.8}
+.srcbadge.api{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.srcbadge.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.srcbadge.lock{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.libempty{padding:34px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
+.libempty b{display:block;color:var(--text);font-size:14px;margin-bottom:6px}
+/* 曲目编辑表单 */.frm{padding:12px 14px 4px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;overflow:auto}
+.frm .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.frm .f.wide{grid-column:1 / -1}
+.frm .f[hidden]{display:none}
+.frm label{font-size:12px;color:var(--muted)}
+.frm label .req{color:var(--danger)}
+.frm input,.frm select,.frm textarea{width:100%;min-height:34px}
+.frm textarea{min-height:132px;resize:vertical;font:12px/1.7 ui-monospace,Menlo,monospace}
+.frm .hintx{font-size:11px;color:var(--muted);line-height:1.6}
+/* 账号管理 */
+.acctbody{flex:none;height:min(54vh,420px);overflow:auto;padding:6px 12px}
+.acctrow{display:flex;align-items:center;gap:9px;padding:9px 6px;border-bottom:1px solid var(--border);font-size:13px}
+.acctrow .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctrow .who .u{color:var(--muted);font-size:11.5px;font-family:ui-monospace,Menlo,monospace;margin-left:7px}
+.acctrow .meta{flex:none;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.acctrow .meta.off{color:var(--danger)}
+.acctrow .acts{display:flex;gap:4px;flex:none}
+.acctrow .acts button{min-height:26px;padding:0 8px;font-size:12px;border-radius:7px}
+.designnote{padding:12px 14px;border-top:1px solid var(--border);background:var(--raised2);font-size:12px;line-height:1.8;color:var(--muted);max-height:34vh;overflow:auto}
+.designnote b{color:var(--text)}
+.designnote ol{margin:6px 0 0 18px;padding:0}
+
+/* ── toast ── */
+#toasts{position:fixed;left:50%;top:56px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.toast{background:var(--raised);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:var(--shadow)}
+.toast.err{border-color:var(--danger);color:var(--danger)}
+
+/* ── 移动端 ── */
+@media (max-width:900px){
+  .top{gap:6px;padding:8px 10px}
+  .brand{font-size:14px}
+  .brand small{display:none}
+  .term{padding:2px 8px;gap:6px}
+  .term .grp em{display:none}
+  .chip{padding:4px 8px;min-height:32px}
+  .chip .lab{display:none}
+  .chip.userchip .role{display:none}
+  .chip.userchip{border-color:transparent;background:transparent;padding:0}
+  .seg button{padding:4px 9px}
+  .seg .lbl{display:none}
+  #displayLink .lbl{display:none}
+  #codeMask{display:none}
+  .chip.masked::before{content:'🔑';font-size:14px}
+  .hdr-right{gap:6px}
+  .hint{display:none}
+  .main{display:flex;flex-direction:column;padding:10px;overflow:hidden;min-height:0}
+  .stage{flex:1;min-height:0;display:flex}
+  .card{padding:12px;overflow:hidden}
+  .card.sbcard{overflow:auto}
+  /* 底部操作栏：四个模块 + 预选 同一条，点「预选」后浮层也从底部升起，跨度最短 */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;flex-wrap:nowrap;gap:6px;
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--border);border-bottom:none;background:var(--raised);
+    box-shadow:0 -8px 24px rgba(0,0,0,.28)}
+  .tabs .seg{flex:1;min-width:0;gap:4px}
+  .tabs .seg button{flex:1;min-width:0;padding:6px 3px;font-size:13px;min-height:40px}
+  /* 预选入口：不做成第二个"胶囊按钮"，而是与四个场景同高同字、无边框，
+     靠左侧一条细分隔线表示"这是另一件事"，开着时用品牌色标出来 */
+  .tabs #pickToggleMobile{flex:none;display:flex;align-items:center;justify-content:center;
+    min-height:40px;padding:0 14px;border:none;border-radius:9px;
+    background:transparent;color:var(--text);font-size:13px;line-height:1;position:relative}
+  .tabs #pickToggleMobile::before{content:'';position:absolute;left:-5px;top:10px;bottom:10px;
+    width:1px;background:var(--border)}
+  .tabs #pickToggleMobile[aria-pressed="true"]{background:color-mix(in srgb,var(--brand) 15%,transparent);color:var(--brand)}
+  .tabs #pickToggleMobile:active{background:color-mix(in srgb,var(--brand) 22%,transparent)}
+  .main{padding-bottom:68px}
+  /* 预选列表：底部蒙版浮层 */
+  .pick{position:fixed;left:0;right:0;bottom:58px;top:auto;width:auto;max-height:70vh;z-index:40;
+    border-radius:16px 16px 0 0;transform:translateY(112%);transition:transform .22s ease;box-shadow:var(--shadow)}
+  .pick.open{transform:none}
+  .pick .bordersearch{display:none}
+  .pickhead{position:sticky;top:0;background:var(--raised);border-radius:16px 16px 0 0;z-index:2}
+  .thumb{width:calc(50% - 5px);height:84px}
+  .lyricbox .ly{font-size:15px;line-height:1.8}
+  .artbar,.castbar,.musicbar{gap:6px}
+  .musicbar{flex-wrap:nowrap}
+  .musicbar [data-m="prev"],.musicbar [data-m="next"]{display:none}
+  .musicbar .tnum{min-width:38px;font-size:11px}
+  .musicbar .playbtn{min-width:54px;padding:0 8px}
+  .stepper .val{min-width:44px}
+  .stepper{padding:1px 3px;gap:2px}
+  .stepper .lab{font-size:11px;padding:0 2px}
+  .stepper button{min-height:34px;min-width:30px;font-size:13px;padding:0 4px}
+  .stepper .val{min-width:38px;font-size:11px}
+  button,.add,ol.items li{min-height:44px}
+  .stepper button{min-height:38px;min-width:38px}
+  .readbar{margin:8px 0 0;padding:5px 6px;gap:6px}
+  .readbar .tips{display:none}
+  .stepper input.val{width:40px;min-width:40px;min-height:32px}
+  .stepper button{min-height:32px;min-width:32px}
+  .chgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  /* 添加经文：窄屏改为「书卷流式置顶 + 章号在下」，书卷区不抢高度 */
+  /* 移动端（V2.2.4）：书卷区恒 9 行不滚、高度不变；章号区固定 32vh 内滚，
+     整框高度不再随书卷章数忽高忽低 */
+  .vbody{display:block;grid-template-columns:none;height:auto;flex:none;overflow:visible}
+  .vcol{display:block}
+  .vcol + .vcol{border-left:none;border-top:1px solid var(--border)}
+  .vcol:first-child{flex:none}
+  .vcol:first-child .vlist{max-height:none;overflow:visible;height:auto;flex:none}
+  #vChaps{height:32vh;min-height:150px;overflow:auto;flex:none}
+  .vlist.flow .b{height:34px;min-height:34px}
+  .vlist.flow{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;padding:6px}
+  .vlist.flow .b{height:30px;padding:0 1px;font-size:12.5px;letter-spacing:0}
+  .vlist .b{min-height:40px}
+  .chgrid button{min-height:40px}
+  .songrow{padding:0 6px}
+  .songrow .op{min-height:32px;min-width:36px}
+  /* 曲库 / 数据源：窄屏收紧 */
+  .libbody{height:min(52vh,380px)}
+  .libmeta{gap:8px;font-size:11px}
+  .libmeta .wide-only{display:none}
+  .librow{gap:6px}
+  .librow .meta{font-size:10px}
+  .librow .acts button{min-height:30px;min-width:32px}
+  .frm{grid-template-columns:1fr}
+  /* 添加歌词：移动端整屏 sheet + 歌曲本改横向 chips */
+  .modal{padding:0;align-items:flex-end}
+  .modal .sheet{width:100%;max-height:92vh;border-radius:16px 16px 0 0}
+  .sheetbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);--srow:40px;--shead:26px;
+    height:calc(var(--srow)*10 + var(--shead) + 8px)}
+  .bookcol{border-right:none;border-bottom:1px solid var(--border);display:flex;gap:6px;overflow-x:auto;padding:8px}
+  .bookcol button{width:auto;white-space:nowrap;border:1px solid var(--border);min-height:36px;padding:4px 12px}
+  .designnote{display:none}
+}
+@media (max-width:900px){ .only-mobile{display:inline-flex} }
+@media (min-width:901px){ .only-mobile{display:none} #pickSearchBtn{display:none} }
+
+/* ── ≤560：手机竖屏把三条工具条改成「成组不拆」的栅格 ──
+   原来靠 flex-wrap，结果是"行距"被挤到第二行、"发送"孤零零挂在右侧，
+   一条条读完不知道哪个和哪个是一组。这里改成显式栅格：一组一格。 */
+@media (max-width:560px){
+  /* 文章顶部：从 / 到 ｜ 正文字号 / 字号 —— 2×2 */
+  .artrg{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+  .artrg .stepper{justify-content:space-between;min-width:0}
+  .artrg .stepper .lab{flex:none}
+  .artrg .stepper .val{flex:1;min-width:0}
+
+  /* 文章底部：上一节 / 下一节 / 发送（同排，发送吃掉剩余） ｜ 每行 / 行距 */
+  .artbar{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center}
+  .artbar [data-a="prev"]{grid-area:1/1}
+  .artbar [data-a="next"]{grid-area:1/2}
+  .artbar .sendb{grid-area:1/3;margin-left:0;padding:0 10px;white-space:nowrap}
+  .artbar .stepper:nth-of-type(1){grid-area:2/1/3/3;justify-content:space-between;min-width:0}
+  .artbar .stepper:nth-of-type(2){grid-area:2/3/3/4;justify-content:space-between;min-width:0}
+  .artbar .stepper .val{flex:1;min-width:0}
+
+  /* 板书：行数 / 字号 ｜ 行距 / 发送 —— 发送不再甩到右边留一大块空 */
+  .castbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+  .castbar .stepper{justify-content:space-between;min-width:0}
+  .castbar .stepper .val{flex:1;min-width:0}
+  .castbar [data-a="castsend"]{grid-column:2;margin-left:0}
+  .castbar [data-a="endcast"]{grid-column:1}
+
+  /* 音乐：字号 ｜ ✎ 打点 ｜ 🗂 曲库 —— 一行三格，按钮文字换短的 */
+  .mubar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+  .mubar .stepper{justify-content:space-between;min-width:0}
+  .mubar .stepper .val{flex:1;min-width:0}
+  .mubar .smallbtn{padding:0 8px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .smallbtn .lb{display:none}
+  .smallbtn .ls{display:inline}
+
+  /* 文章顶部状态：手机上原本两行（标题+节信息 / 投屏提示+徽标）压成一行，
+     不再换行占掉正文高度。取舍：收起 .artmeta —— 它的「投屏 X–Y 节」与下方
+     「从 / 到」控件完全重复、「第 N 节」又和投屏反馈重复；保留 .remotehint
+     （屏端回报的续显 / 本屏行数，是独有信息）与上屏徽标。PC 端两项都照常显示。 */
+  .arthead{flex-wrap:nowrap;align-items:center;gap:6px;margin-bottom:6px}
+  .arthead b{font-size:14px;white-space:nowrap;flex:0 0 auto}
+  .arthead > span.artmeta{display:none}
+  .arthead .remotehint{font-size:11px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;border-left:0;padding-left:0}
+  .arthead .badge{flex:0 0 auto;white-space:nowrap}
+
+  /* 底部纯说明文字（分页规则的那句）：移动端删除，PC 端保留 —— 少占两行 */
+  .artnote{display:none}
+}
+
+</style>
+</head>
+<body class="night">
+<div class="app">
+  <header class="top">
+    <div class="brand">CDS<small>教室显示 · 控制台</small></div>
+
+    <!-- 终端状态：在线（注册在册）/ 已连接（MQTT）合并一处、样式区分 -->
+    <div class="term tipwrap" id="termChip" tabindex="0">
+      <span class="grp"><i class="dot" id="dotReg"></i><span class="ic">▣</span><b id="nReg">0</b><em>在线</em></span>
+      <span class="sep"></span>
+      <span class="grp"><i class="dot" id="dotMq"></i><span class="ic">⇄</span><b id="nMq">0</b><em>已连接</em></span>
+      <span class="tip">
+        <b>屏幕状态</b>
+        <div><b id="tipRegTxt">0</b> 台在线：<b>屏端已注册在册</b>（登记表里有效，重启后仍算）</div>
+        <div><b id="tipMqTxt">0</b> 台已连接：<b>MQTT 会话在线</b>（此刻真连着，能立即收到指令）</div>
+        <div style="margin-top:6px">在线但未连接＝屏开着却掉线（图标不同、灯为灰）。</div>
+        <div class="trow"><button type="button" id="devOpen">查看已接管屏幕</button></div>
+      </span>
+    </div>
+
+    <!-- 控制码：6 位；PC 悬停显示；移动端点开模态框 -->
+    <div class="chip masked tipwrap" id="codeChip" tabindex="0" role="button" aria-label="控制码">
+      <span class="lab">控制码</span><b id="codeMask">••• •••</b>
+      <span class="tip">
+        <span style="color:var(--muted);font-size:12px">当前控制码</span>
+        <b class="big" id="codeReal">000 000</b>
+        <span style="color:var(--muted)">长期有效 · 可手动更新</span>
+        <div class="trow">
+          <button type="button" id="rotBtn">⟳ 换码</button>
+          <button type="button" id="unbindBtn" class="ghost">全部解绑</button>
+        </div>
+        <div style="margin-top:6px;color:var(--muted)">换码＝旧码失效、已接管屏幕全部回输码页；不换则一个码可长期接多台。</div>
+      </span>
+    </div>
+
+    <!-- 当前登录用户（曲库「手动条目」的归属就是这个人） -->
+    <div class="chip userchip tipwrap" id="userChip" tabindex="0" aria-label="当前账号">
+      <span class="avatar" id="uAvatar">—</span>
+      <span class="uname" id="uName">—</span>
+      <span class="role" id="uRole">教师</span>
+      <span class="tip">
+        <b id="uFullName">—</b>
+        <div id="uMeta" style="color:var(--muted)">—</div>
+        <div class="trow">
+          <button type="button" id="acctBtn" hidden>账号管理</button>
+          <button type="button" id="logoutBtn" class="ghost">退出登录</button>
+        </div>
+        <div style="margin-top:6px;color:var(--muted)">退出只是退出这台电脑，<b>教室屏不会回输码页</b>——屏只认控制码，不认人。</div>
+      </span>
+    </div>
+
+    <div class="hdr-right">
+      <div class="seg" id="themeSeg" title="白天＝奶白底；夜间＝当前深色。切换后投屏端底色同步">
+        <button type="button" data-theme="day" aria-pressed="false"><span class="ic">☀</span><span class="lbl">白天</span></button>
+        <button type="button" data-theme="night" aria-pressed="true"><span class="ic">🌙</span><span class="lbl">夜间</span></button>
+      </div>
+      <a href="display.html" target="_blank" rel="noopener" class="chip" id="displayLink" style="text-decoration:none" title="打开展示端原型（同一台电脑会同步）"><span class="ic">🖥</span><span class="lbl">投屏端 ↗</span></a>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="seg" role="tablist" id="tabs">
+      <button role="tab" data-scene="standby" aria-selected="true">待机</button>
+      <button role="tab" data-scene="music" aria-selected="false">音乐</button>
+      <button role="tab" data-scene="article" aria-selected="false">文章</button>
+      <button role="tab" data-scene="cast" aria-selected="false">板书</button>
+    </div>
+    <span class="hint">四场景互斥 · 待机为默认 · 切换不刷新 · 文章/板书期间不播放音乐</span>
+  </nav>
+
+  <main class="main">
+    <aside class="pick" id="pick">
+      <div class="pickhead">
+        <span class="ptitle">今日预选</span>
+        <button class="iconbtn" id="pickSearchBtn" title="搜索" aria-label="搜索">🔍</button>
+        <button class="iconbtn only-mobile" id="pickCloseMobile" title="收起预选" aria-label="收起预选">收起</button>
+      </div>
+      <div class="picksearch" id="pickSearch" hidden><input id="pickSearchInput" placeholder="搜索曲目 / 经文" autocomplete="off"></div>
+      <div class="pickbody">
+        <div class="group">
+          <div class="gh"><span>音乐</span><span id="mCount"></span></div>
+          <ol class="items" id="musicList"></ol>
+          <button class="add" data-add="music">＋ 添加曲目</button>
+        </div>
+        <div class="group">
+          <div class="gh"><span>文章</span><span id="aCount"></span></div>
+          <ol class="items" id="articleList"></ol>
+          <button class="add" data-add="article">＋ 添加经文</button>
+        </div>
+      </div>
+      <button class="bordersearch" id="pickBorderSearch" title="搜索预选" aria-label="搜索预选">🔍</button>
+    </aside>
+
+    <section class="stage" id="stage"><div class="card"></div></section>
+  </main>
+</div>
+
+<div class="mask" id="pickMask"></div>
+
+<!-- 控制码模态（移动端；PC 也可点开） -->
+<div class="modal" id="codeModal" hidden>
+  <div class="sheet" style="width:min(420px,94vw)">
+    <div class="sheethead"><b>控制码</b><button class="close smallbtn" data-close="codeModal">关闭</button></div>
+    <div style="padding:20px 18px 8px;text-align:center">
+      <div style="color:var(--muted);font-size:12px">在教室屏幕上输入这 6 位数字</div>
+      <div id="codeModalVal" style="font:700 34px/1.4 ui-monospace,Menlo,monospace;letter-spacing:10px;margin:8px 0 4px">000 000</div>
+      <div style="color:var(--muted);font-size:12px">长期有效 · 可手动更新</div>
+    </div>
+    <div class="sheetfoot" style="justify-content:center;border-top:none">
+      <button type="button" id="rotBtn2">⟳ 换码（旧码失效）</button>
+      <button type="button" id="unbindBtn2" class="ghost">全部解绑</button>
+    </div>
+    <div style="padding:0 18px 16px;color:var(--muted);font-size:12px;line-height:1.7">换码会让已接管的屏幕全部回到输码页，需用新码重新输入。</div>
+  </div>
+</div>
+
+<!-- 已接管屏幕 -->
+<div class="modal" id="devModal" hidden>
+  <div class="sheet" style="width:min(620px,94vw)">
+    <div class="sheethead"><b>已接管的屏幕</b><span style="color:var(--muted);font-size:12px">「移出接管」只撤这一台，不封禁</span><button class="close smallbtn" data-close="devModal">关闭</button></div>
+    <div id="devRows" style="padding:8px 14px 14px;overflow:auto"></div>
+  </div>
+</div>
+
+<!-- 添加歌词（PC：1/5 歌曲本 + 最近播放；移动端：整屏 sheet + 横向歌曲本） -->
+<div class="modal" id="addModal" hidden>
+  <div class="sheet">
+    <div class="sheethead">
+      <b>添加歌词</b>
+      <input id="songSearch" placeholder="搜索歌曲名 / 编号" autocomplete="off">
+      <button class="close smallbtn" data-close="addModal">关闭</button>
+    </div>
+    <div class="sheetbody">
+      <div class="bookcol" id="bookCol"></div>
+      <div class="songcol" id="songCol"></div>
+    </div>
+    <div class="sheetfoot">
+      <span>＋ 加入音乐预选 · − 已在预选中，点它移除</span>
+      <span>名称前为真实分类名，例：【新编】001.圣哉三一歌</span>
+      <button class="smallbtn admin-only" id="addLibLink" data-libopen="1" style="margin-left:auto">曲库管理 →</button>
+    </div>
+    <div class="designnote">
+      <b>移动端添加歌词（设计方案，本文件已按此实现）</b>
+      <ol>
+        <li><b>入口</b>：预选浮层底部「＋ 添加曲目」→ 从底部升起整屏 sheet（92vh，圆角 16px），背后内容区保留一层蒙版。</li>
+        <li><b>搜索</b>：搜索框固定在 sheet 顶部（sticky），键盘弹起时不跟着滚走。</li>
+        <li><b>歌曲本</b>：PC 的左 1/5 竖排在手机上放不下 → 改为<b>横向 chips</b>（全部 / 新编 / 大本 / 附录 / 少儿 / 本地），单行横滑，选中项高亮；首项仍是「全部」。</li>
+        <li><b>列表</b>：占满剩余高度纵向滚动，行高 44px 以上；每行左侧「【新编】001.」缩写 + 歌名，右侧 40×40 的 ＋/−。</li>
+        <li><b>层级</b>：预选列表＝第 1 层蒙版；添加歌词/经文＝第 2 层蒙版（本 sheet）。关闭后回到第 1 层，不直接回编辑态。</li>
+        <li><b>计时</b>：标题右侧显示「最近播放」，最近 6 首按时间倒序，未播放过则显示空态提示。</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- 添加经文（V2.2 第三轮）：左 1/3 全部 66 卷 + 搜索，右 2/3 该卷章号网格 + 搜索；
+     选中/反选实时同步「今日预选」，不再有「加入预选」按钮 -->
+<div class="modal" id="verseModal" hidden>
+  <div class="sheet" style="width:min(920px,96vw)">
+    <div class="sheethead"><b>添加经文</b>
+      <span style="color:var(--muted);font-size:12px">点一章即加入预选，再点一次取消（实时同步，无需确认）</span>
+      <button class="close smallbtn" data-close="verseModal">关闭</button></div>
+    <div class="vbody">
+      <div class="vcol">
+        <div class="vsearch"><input id="vbSearch" placeholder="搜索书卷：简写或全名（创 / 创世纪 / 诗篇）" autocomplete="off"></div>
+        <div class="vlist flow" id="vBooks"></div>
+      </div>
+      <div class="vcol">
+        <div class="vsearch"><input id="vcSearch" placeholder="搜索章号" autocomplete="off" inputmode="numeric"></div>
+        <div class="vlist" id="vChaps"></div>
+      </div>
+    </div>
+    <div class="vfoot"><span id="vTip">已选 0 章 · 实时同步到「今日预选」</span>
+      <button class="smallbtn" data-close="verseModal" style="margin-left:auto">完成</button></div>
+  </div>
+</div>
+
+<!-- 曲库 / 数据源：音乐「从哪来、怎么维护」。
+     默认源＝第三方接口（分类 → 曲目列表 → 单曲详情，含 mp3 / LRC / 伴奏 / 乐谱）；
+     同时允许手动增删改，两类条目在同一条列表里按来源徽标区分。 -->
+<div class="modal" id="libModal" hidden>
+  <div class="sheet" style="width:min(900px,96vw)">
+    <div class="sheethead">
+      <b>曲库 · 数据源</b>
+      <div class="seg" id="libSeg">
+        <button data-libsrc="all" aria-pressed="true">全部</button>
+        <button data-libsrc="api" aria-pressed="false">第三方接口</button>
+        <button data-libsrc="manual" aria-pressed="false">手动维护</button>
+      </div>
+      <input id="libSearch" placeholder="搜索歌名 / 编号 / 分类" autocomplete="off" style="flex:1;min-width:140px;max-width:250px">
+      <button class="smallbtn admin-only" id="libSync" title="从第三方接口拉取分类与曲目（管理员）">⟳ 同步接口</button>
+      <button class="smallbtn primary admin-only" id="libAdd" title="手动添加一首，可只填歌名（管理员）">＋ 手动添加</button>
+      <button class="close smallbtn" data-close="libModal">关闭</button>
+    </div>
+    <div class="libmeta">
+      <span>接口源 <span class="k" id="libApiBase" title="真实地址由后端配置；原型用占位域名">xxx.xxx.top/ry-api</span></span>
+      <span class="dotsep"></span>
+      <span>分类 <span class="k" id="libCatN">0</span></span>
+      <span>曲库 <span class="k" id="libSongN">0</span></span>
+      <span>歌词就绪 <span class="k" id="libLyN">0</span></span>
+      <span class="dotsep"></span>
+      <span>手动 <span class="k" id="libMineN">0</span> · 接口 <span class="k" id="libOrgN">0</span></span>
+      <span class="dotsep"></span>
+      <span>音频就绪 <span class="k" id="libAudioN">0</span></span>
+      <span class="dotsep"></span>
+      <span id="libSyncAt">从未同步</span>
+      <span class="wide-only" id="libHint" style="margin-left:auto">同步只补空字段 · 本机改过的不覆盖</span>
+    </div>
+    <div class="libbody" id="libBody"></div>
+    <div class="sheetfoot">
+      <span id="libFootHint">曲目管理</span>
+      <span style="margin-left:auto" id="libFoot">共 0 首</span>
+    </div>
+  </div>
+</div>
+
+<!-- 单曲编辑（新增 / 修改共用一张表单） -->
+<div class="modal" id="songEditModal" hidden>
+  <div class="sheet" style="width:min(720px,96vw)">
+    <div class="sheethead">
+      <b id="seTitle">添加曲目</b>
+      <span style="color:var(--muted);font-size:12px" id="seSrcNote">手动维护 · 仅存本机</span>
+      <button class="close smallbtn" data-close="songEditModal">取消</button>
+    </div>
+    <div class="frm" id="seForm">
+      <div class="f wide"><label>歌名 <span class="req">*</span></label><input id="seTitleIn" placeholder="例：奇异恩典" autocomplete="off"></div>
+      <div class="f"><label>分类（歌曲本）</label><select id="seBook"></select></div>
+      <div class="f"><label>编号</label><input id="seNum" placeholder="001" inputmode="numeric" autocomplete="off"></div>
+      <div class="f"><label>时长 mm:ss</label><input id="seDur" placeholder="03:42" autocomplete="off"></div>
+      <div class="f"><label>音频（R2 键）</label><input id="seUrl" placeholder="新编/001.歌名.mp3" autocomplete="off">
+          <div class="hintx">只填键、不填完整 URL。播放地址 = <code>r2files.242500.xyz/praise/</code> + 键；由同步生成，一般不用手改。</div></div>
+      <div class="f wide"><label>LRC 歌词（粘贴后自动解析成「词 + 时间码」）</label>
+        <textarea id="seLrc" placeholder="[00:12.30]宇宙广阔无垠&#10;[00:16.80]我心灵得安宁" spellcheck="false"></textarea>
+        <div class="hintx">支持标准 LRC（<code>[mm:ss.xx]词</code>）。接口曲目多为<b>纯文本歌词</b>（无时间码）：直接粘贴保存会自动按曲长等分生成时间码，之后可用「打点 / 编辑歌词」逐句微调。</div>
+      </div>
+      <div class="f"><label>伴奏 URL（可选）</label><input id="seBz" placeholder="https://…/banzou.mp3" autocomplete="off"></div>
+      <div class="f"><label>乐谱 URL（可选）</label><input id="seGepu" placeholder="https://…/gepu.jpg" autocomplete="off"></div>
+    </div>
+    <div class="cffoot" style="border-top:1px solid var(--border)">
+      <button class="ghost smallbtn" id="seDel" style="margin-right:auto">🗑 从曲库删除</button>
+      <button class="ghost smallbtn" data-close="songEditModal">取消</button>
+      <button class="primary smallbtn" id="seSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 账号管理（仅管理员）：账号自建，不接统一身份 -->
+<div class="modal" id="acctModal" hidden>
+  <div class="sheet" style="width:min(800px,96vw)">
+    <div class="sheethead">
+      <b>账号管理</b>
+      <span style="color:var(--muted);font-size:12px">仅管理员 · 账号自建，未接统一身份</span>
+      <button class="smallbtn primary" id="acctNew">＋ 新建账号</button>
+      <button class="close smallbtn" data-close="acctModal">关闭</button>
+    </div>
+    <div class="acctbody" id="acctBody"></div>
+    <div class="sheetfoot">
+      <span>停用后该账号不能登录，已登录的会话下次打开失效；今日预选与曲库归属按账号存，不随停用丢失</span>
+      <span style="margin-left:auto" id="acctFoot">共 0 个</span>
+    </div>
+  </div>
+</div>
+
+<!-- 新建账号 / 重置密码（同一张表单，两种模式） -->
+<div class="modal" id="acctEditModal" hidden>
+  <div class="sheet" style="width:min(560px,94vw)">
+    <div class="sheethead">
+      <b id="aeTitle">新建账号</b>
+      <span style="color:var(--muted);font-size:12px" id="aeSub">建好把账号与初始密码线下告诉本人</span>
+      <button class="close smallbtn" data-close="acctEditModal">取消</button>
+    </div>
+    <div class="frm" style="grid-template-columns:1fr 1fr">
+      <div class="f" id="aeNameWrap"><label>姓名 <span class="req">*</span></label><input id="aeName" placeholder="例：李老师" autocomplete="off"></div>
+      <div class="f" id="aeUserWrap"><label>账号 <span class="req">*</span></label><input id="aeUser" placeholder="工号 / 手机号" autocomplete="off"></div>
+      <div class="f"><label id="aePwdLab">初始密码 <span class="req">*</span></label><input id="aePwd" placeholder="至少 6 位" autocomplete="new-password"></div>
+      <div class="f" id="aeRoleWrap"><label>角色</label><select id="aeRole"><option>教师</option><option>管理员</option></select></div>
+      <div class="f wide"><div class="hintx" id="aeNote">角色只有两级：<b>管理员</b>多两件事——管账号、管曲库；四个场景与今日预选两级完全一样。</div></div>
+    </div>
+    <div class="cffoot" style="border-top:1px solid var(--border)">
+      <button class="ghost smallbtn" data-close="acctEditModal">取消</button>
+      <button class="primary smallbtn" id="aeSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用二次确认（危险操作） -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="sheet" style="width:min(430px,92vw)">
+    <div class="sheethead"><b id="cfTitle">确认</b></div>
+    <div class="cfbody" id="cfMsg"></div>
+    <div class="cffoot">
+      <button class="ghost" data-cf="no">取消</button>
+      <button class="danger" data-cf="yes" id="cfOk">删除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script type="module" src="/src/real-bridge.js"></script>
+<script type="module" src="/src/console.js"></script>
+</body>
+</html>

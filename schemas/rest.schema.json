@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cds.local/schemas/rest.schema.json",
+  "title": "CDS REST response envelope (CO-001)",
+  "type": "object",
+  "required": ["code", "msg", "data", "ts"],
+  "additionalProperties": false,
+  "properties": {
+    "code": { "type": "integer", "minimum": 0 },
+    "msg": { "type": "string" },
+    "data": { "type": ["object", "null"] },
+    "ts": { "type": "integer", "minimum": 0 },
+    "error": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+  }
+}

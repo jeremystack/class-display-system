@@ -1,0 +1,36 @@
+{
+  "version": "V2.3 / CO-001",
+  "description": "MQTT type 注册表。每个 type 必须有 direction / topic / qos / retain / rest / idempotency / ackCodes。docs/契约-实时协议-V2.3.md 是本表的规范性说明。",
+  "directions": ["down", "up"],
+  "types": [
+    { "type": "player.play", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/play", "idempotency": "msgId", "ackCodes": [0, 4002, 4004, 4008, 4009] },
+    { "type": "player.pause", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/pause", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "player.resume", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/resume", "idempotency": "msgId", "ackCodes": [0, 4002, 4009] },
+    { "type": "player.seek", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/seek", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "player.stop", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/stop", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "player.volume", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/volume", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "player.track", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/track", "idempotency": "msgId", "ackCodes": [0, 4002, 4003] },
+    { "type": "player.sync", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/seek", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "player.error", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/audio-error", "idempotency": "msgId", "ackCodes": [0, 4002, 4004] },
+
+    { "type": "article.navigate", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/article/navigate", "idempotency": "msgId", "ackCodes": [0, 4002, 4005] },
+    { "type": "article.step", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/article/step", "idempotency": "msgId", "ackCodes": [0, 4002, 4005] },
+    { "type": "article.clear", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/article/clear", "idempotency": "msgId", "ackCodes": [0, 4002] },
+
+    { "type": "display.style", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /control/style", "idempotency": "msgId+styleVersion", "ackCodes": [0, 4002] },
+    { "type": "standby.set", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "DELETE /standby/assets/{id}", "idempotency": "msgId", "ackCodes": [0, 4002] },
+
+    { "type": "cast.start", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /cast/start", "idempotency": "msgId+castId", "ackCodes": [0, 4002, 4006, 4007] },
+    { "type": "cast.end", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /cast/end", "idempotency": "msgId", "ackCodes": [0, 4002] },
+    { "type": "cast.undo", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /cast/undo", "idempotency": "msgId+castId", "ackCodes": [0, 4002, 4012] },
+
+    { "type": "device.bindState", "direction": "down", "topic": "d/{deviceId}/bind", "qos": 1, "retain": true, "rest": "POST /devices/bind", "idempotency": "msgId", "ackCodes": [] },
+    { "type": "device.reload", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /devices/reload", "idempotency": "msgId+to", "ackCodes": [0, 4002] },
+    { "type": "device.restart", "direction": "down", "topic": "cmd", "qos": 1, "retain": false, "rest": "POST /devices/restart", "idempotency": "msgId+to", "ackCodes": [0, 4002] },
+
+    { "type": "device.hello", "direction": "up", "topic": "u/{userId}/hello/{deviceId}", "qos": 1, "retain": false, "rest": "POST /devices/hello", "idempotency": "msgId+version", "ackCodes": [0, 4011, 4013, 4014] },
+    { "type": "state.report", "direction": "up", "topic": "u/{userId}/state/{deviceId}", "qos": 1, "retain": true, "rest": "POST /devices/state/report", "idempotency": "deviceId+ts", "ackCodes": [4010] },
+    { "type": "presence", "direction": "up", "topic": "u/{userId}/presence/{deviceId}", "qos": 1, "retain": true, "rest": "GET /devices/list", "idempotency": "deviceId+LWT", "ackCodes": [] },
+    { "type": "ack", "direction": "up", "topic": "u/{userId}/ack/{deviceId}", "qos": 1, "retain": false, "rest": "GET /devices/{deviceId}/state", "idempotency": "replyTo", "ackCodes": [] }
+  ]
+}
